@@ -128,9 +128,9 @@ kbd{margin-left:auto;font:11px inherit;border:1px solid var(--line2);border-radi
 .rcb{display:block;width:100%;text-align:left}.rcfoot{display:flex;justify-content:space-between;margin-top:8px;font-size:13px}
 textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;outline:none;font:inherit;color:inherit;resize:vertical}
 textarea:focus{border-color:var(--ember)}
-#fb.wide{max-width:1080px}
+#fb.wide{max-width:1120px}
 .row3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px}
-.bh,.br{display:grid;grid-template-columns:132px minmax(0,1fr) 96px 92px 118px 170px 26px;gap:6px;align-items:center}
+.bh,.br{display:grid;grid-template-columns:132px minmax(0,1fr) 92px 88px 60px 112px 160px 24px;gap:6px;align-items:center}
 .bh{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin:14px 0 4px}
 .br{margin-bottom:5px}.br input,.br select{padding:7px 8px;font-size:13px;border-radius:9px}
 .br .pp{display:flex;align-items:center;gap:3px}.br .pp input{padding:7px 4px;text-align:center}
@@ -463,7 +463,7 @@ function drawView(){
 }
 function txTable(list){
   if(!list.length)return '<div class="emp">Nada lançado.</div>';
-  return `<table class="tbl"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+list.map(t=>`<tr><td>${t.tx_date.slice(8)}/${t.tx_date.slice(5,7)}</td><td>${esc(t.description)} ${t.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}${t.recurring?' <span class="tag">fixo</span>':''}</td><td class="mut">${esc(accName(t.account_id))}</td><td><span class="tag" style="color:${SC[t.scope].c}">${SC[t.scope].n}</span> ${esc(t.category||'')}</td><td class="n mono ${t.type==='entrada'?'pos':'neg'}">${t.type==='entrada'?'+':'−'}${brl(t.amount)}</td><td class="n" style="white-space:nowrap"><button class="x" data-edtx="${t.id}" aria-label="Editar" title="Editar">✎</button><button class="x" data-del="${t.id}" aria-label="Apagar">×</button></td></tr>`).join('')+'</tbody></table>';
+  return `<table class="tbl"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+list.map(t=>`<tr><td>${t.tx_date.slice(8)}/${t.tx_date.slice(5,7)}</td><td>${esc(t.description)} ${t.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}${t.recurring?' <span class="tag">fixo</span>':''}</td><td class="mut">${esc(accName(t.account_id))}${t.card_last4?` <span class="tag">•••• ${t.card_last4}</span>`:''}</td><td><span class="tag" style="color:${SC[t.scope].c}">${SC[t.scope].n}</span> ${esc(t.category||'')}</td><td class="n mono ${t.type==='entrada'?'pos':'neg'}">${t.type==='entrada'?'+':'−'}${brl(t.amount)}</td><td class="n" style="white-space:nowrap"><button class="x" data-edtx="${t.id}" aria-label="Editar" title="Editar">✎</button><button class="x" data-del="${t.id}" aria-label="Apagar">×</button></td></tr>`).join('')+'</tbody></table>';
 }
 function listBody(v,all){
   const f=v.f;let l=all?S.tx.slice(0,300):monthTx(S.ym);
@@ -534,6 +534,7 @@ function lancar(pre,tx){
   <div class="row2"><div><label>Valor (R$)</label><input id="f_v" inputmode="decimal" placeholder="0,00" value="${x.amount!=null?fmt(x.amount):''}"></div><div><label>Data</label><input id="f_dt" type="date" value="${x.tx_date||today()}"></div></div>
   <div class="row2"><div><label>Conta</label><select id="f_a">${optsAcc(accId)}</select></div><div><label>Área</label><select id="f_sc">${optsScope(scope)}</select></div></div>
   <div class="row2"><div><label>Categoria</label><select id="f_c"></select></div><div id="f_srcw"><label>Origem</label><select id="f_src">${SOURCES.map(s=>`<option ${s===x.source?'selected':''}>${s}</option>`).join('')}</select></div></div>
+  <div class="row2"><div><label>Final do cartão (virtual/físico)</label><input id="f_l4" maxlength="4" inputmode="numeric" placeholder="ex.: 4937" value="${esc(x.card_last4||'')}"></div><div></div></div>
   <div id="f_imw"><label>Fatura (mês do vencimento)</label><input id="f_im" type="month" value="${x.invoice_month||''}"></div>
   <label class="chk"><input type="checkbox" id="f_p" ${x.status==='pendente'?'checked':''}> Ainda pendente (não foi pago/recebido)</label>
   <label class="chk"><input type="checkbox" id="f_r" ${x.recurring?'checked':''}> Conta fixa (todo mês)</label>
@@ -552,7 +553,7 @@ function lancar(pre,tx){
     if(!$('#f_d').value.trim()||!(vv>=0)){$('#f_e').textContent='Preencha descrição e valor.';return}
     const acc=S.accounts.find(y=>y.id===$('#f_a').value),dt=$('#f_dt').value||today();
     const im=isCard(acc)&&$('#f_im').value?$('#f_im').value:invMonthFor(acc,dt);
-    const row={account_id:acc.id,tx_date:dt,description:$('#f_d').value.trim(),amount:Math.abs(vv),type,scope:$('#f_sc').value,category:$('#f_c').value,source:type==='entrada'&&$('#f_sc').value==='marca'?$('#f_src').value:null,status:$('#f_p').checked?'pendente':'pago',recurring:$('#f_r').checked,invoice_month:im};
+    const row={account_id:acc.id,tx_date:dt,description:$('#f_d').value.trim(),amount:Math.abs(vv),type,scope:$('#f_sc').value,category:$('#f_c').value,source:type==='entrada'&&$('#f_sc').value==='marca'?$('#f_src').value:null,status:$('#f_p').checked?'pendente':'pago',recurring:$('#f_r').checked,invoice_month:im,card_last4:/^\d{4}$/.test($('#f_l4').value.trim())?$('#f_l4').value.trim():null};
     try{if(tx)await api('/rest/v1/transactions?id=eq.'+tx.id,{m:'PATCH',b:row,h:{Prefer:'return=minimal'}});else await api('/rest/v1/transactions',{m:'POST',b:row,h:{Prefer:'return=minimal'}});closeForm();S.ym=im;await refreshAll()}catch(err){$('#f_e').textContent=err.message}
   };
 }
@@ -577,7 +578,7 @@ function parsePaste(text,inv){
     const m=ln.match(/^(\d{1,2})(?:\s*\/\s*(\d{1,2})|\s+([A-Za-zçÇ]{3}))\s+(.*?)\s*(-|−)?\s*R?\$?\s*(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s*$/);
     if(!m)return;
     const dd=+m[1],mm=m[2]?+m[2]:MON3[norm(m[3]).toUpperCase()];if(!mm||dd>31)return;
-    let desc=m[4].replace(/^[•*·.\s]*\d{4}\s+/,'').trim();
+    const lm=m[4].match(/^[•*·.\s]*(\d{4})\s+/);const l4=lm?lm[1]:'';let desc=m[4].replace(/^[•*·.\s]*\d{4}\s+/,'').trim();
     if(/^pagamento/i.test(desc))return;
     let cur='',tot='';const pm=desc.match(/\s*[-–]?\s*Parcela\s+(\d+)\s*\/\s*(\d+)/i);
     if(pm){cur=pm[1];tot=pm[2];desc=desc.replace(pm[0],'').trim()}
@@ -585,12 +586,12 @@ function parsePaste(text,inv){
     const yr=mm<=M?Y:Y-1,g=guess(desc.replace(/^IOF de\s*/i,''));
     let sc=g.sc,cat=g.cat;if(/^iof/i.test(desc))cat=sc==='marca'?'Impostos e taxas':'Outro gasto pessoal';
     if(ref)cat='Estorno';
-    out.push({d:yr+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0'),desc:desc.replace(/\s+/g,' '),v:m[6],cur,tot,sc,cat,ref});
+    out.push({l4,d:yr+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0'),desc:desc.replace(/\s+/g,' '),v:m[6],cur,tot,sc,cat,ref});
   });
   return out;
 }
 let B=null;
-const emptyRow=()=>({d:today(),desc:'',v:'',cur:'',tot:'',sc:'pessoal',cat:'Outro gasto pessoal',ref:false});
+const emptyRow=()=>({l4:'',d:today(),desc:'',v:'',cur:'',tot:'',sc:'pessoal',cat:'Outro gasto pessoal',ref:false});
 function bulkForm(accId){
   const list=S.accounts.filter(isCard).concat(S.accounts.filter(a=>!isCard(a)));
   if(!list.length){alert('Crie uma conta ou cartão primeiro.');return}
@@ -608,7 +609,7 @@ function drawBulk(ta){
   const acc=S.accounts.find(a=>a.id===B.acc),card=isCard(acc);
   const list=S.accounts.filter(isCard).concat(S.accounts.filter(a=>!isCard(a)));
   const opts=(sc,cat,ref)=>(ref?['Estorno']:CATS.saida[sc]).map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('');
-  const rows=B.rows.map((r,i)=>`<div class="br"><input type="date" value="${r.d}" data-r="${i}" data-k="d"><input value="${esc(r.desc)}" placeholder="Descrição" data-r="${i}" data-k="desc"><input value="${esc(r.v)}" inputmode="decimal" placeholder="${r.ref?'estorno':'0,00'}" data-r="${i}" data-k="v"><div class="pp"><input value="${r.cur}" inputmode="numeric" placeholder="n" data-r="${i}" data-k="cur"><span class="dim">/</span><input value="${r.tot}" inputmode="numeric" placeholder="total" data-r="${i}" data-k="tot"></div><select data-r="${i}" data-k="sc">${AREAS.map(a=>`<option value="${a}" ${a===r.sc?'selected':''}>${SC[a].n}</option>`).join('')}</select><select data-r="${i}" data-k="cat">${opts(r.sc,r.cat,r.ref)}</select><button class="x" data-brow="${i}" aria-label="Remover linha">×</button></div>`).join('');
+  const rows=B.rows.map((r,i)=>`<div class="br"><input type="date" value="${r.d}" data-r="${i}" data-k="d"><input value="${esc(r.desc)}" placeholder="Descrição" data-r="${i}" data-k="desc"><input value="${esc(r.v)}" inputmode="decimal" placeholder="${r.ref?'estorno':'0,00'}" data-r="${i}" data-k="v"><div class="pp"><input value="${r.cur}" inputmode="numeric" placeholder="n" data-r="${i}" data-k="cur"><span class="dim">/</span><input value="${r.tot}" inputmode="numeric" placeholder="total" data-r="${i}" data-k="tot"></div><input value="${esc(r.l4||'')}" maxlength="4" inputmode="numeric" placeholder="0000" data-r="${i}" data-k="l4"><select data-r="${i}" data-k="sc">${AREAS.map(a=>`<option value="${a}" ${a===r.sc?'selected':''}>${SC[a].n}</option>`).join('')}</select><select data-r="${i}" data-k="cat">${opts(r.sc,r.cat,r.ref)}</select><button class="x" data-brow="${i}" aria-label="Remover linha">×</button></div>`).join('');
   $('#fb').classList.add('wide');
   $('#fb').innerHTML=`<div class="mh"><h4>Lançar vários de uma vez</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
   <div class="row3"><div><label>Conta / cartão</label><select id="b_a">${list.map(a=>`<option value="${a.id}" ${a.id===B.acc?'selected':''}>${esc(a.name)}${isCard(a)?' (cartão)':''}</option>`).join('')}</select></div>
@@ -616,7 +617,7 @@ function drawBulk(ta){
   <label>Colar lista (opcional): copie as linhas da fatura e cole aqui</label>
   <textarea id="b_ta" rows="3" placeholder="01 NOV •••• 8169 Nuuvem - Parcela 3/6 R$ 50,00&#10;09 NOV Cooper Guaramirim R$ 929,59">${esc(ta)}</textarea>
   <div style="margin-top:8px"><button class="btn ghost sm" type="button" data-bparse="1">Ler lista e preencher a tabela</button></div>
-  <div class="bh"><span>Data</span><span>Descrição</span><span>Valor</span><span>Parcela</span><span>Área</span><span>Categoria</span><span></span></div>
+  <div class="bh"><span>Data</span><span>Descrição</span><span>Valor</span><span>Parcela</span><span>Final</span><span>Área</span><span>Categoria</span><span></span></div>
   <div class="bscroll">${rows}</div>
   <div class="bsum" id="b_sum"></div><div class="err" id="b_e"></div>
   <div class="acts"><button class="btn ghost" data-badd="1">+ Linha</button><button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="b_ok">Salvar tudo</button></div></div>`;
@@ -629,7 +630,7 @@ async function bulkSave(){
     const v=num(r.v);if(!r.desc.trim()||!(v>=0)||!r.d){err='Linha '+(i+1)+': preencha data, descrição e valor.';return}
     const c=+r.cur,t=+r.tot,inst=t>1&&c>=1&&c<=t,label=r.desc.trim()+(inst?` (${c}/${t})`:'');
     const im=card?B.inv:invMonthFor(acc,r.d);
-    const base={account_id:acc.id,description:label,amount:v,type:r.ref?'entrada':'saida',scope:r.sc,category:r.cat,source:null,status:'pago',recurring:false};
+    const base={card_last4:/^\d{4}$/.test((r.l4||'').trim())?r.l4.trim():null,account_id:acc.id,description:label,amount:v,type:r.ref?'entrada':'saida',scope:r.sc,category:r.cat,source:null,status:'pago',recurring:false};
     out.push({...base,tx_date:r.d,invoice_month:im});
     if(inst)for(let k=1;k<=t-c;k++)out.push({...base,description:r.desc.trim()+` (${c+k}/${t})`,tx_date:addMonths(r.d,k),invoice_month:ymAdd(im,k)});
   });
