@@ -129,6 +129,13 @@ kbd{margin-left:auto;font:11px inherit;border:1px solid var(--line2);border-radi
 textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;outline:none;font:inherit;color:inherit;resize:vertical}
 textarea:focus{border-color:var(--ember)}
 #fb.wide{max-width:1120px}
+.calw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .wd{font-size:11px;color:var(--tx3);text-align:center;text-transform:uppercase;letter-spacing:.08em;padding-bottom:2px}
+.cal .dy{aspect-ratio:1.45;border-radius:10px;background:var(--s2);border:1px solid transparent;color:var(--tx2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:13px;cursor:pointer}
+.cal .dy:hover{background:var(--s3)}.cal .dy.on{border-color:var(--ember);background:var(--s3);color:var(--tx)}.cal .dy.td{box-shadow:inset 0 0 0 1px var(--tx3)}.cal .dy.z{background:transparent;cursor:default}
+.dots{display:flex;gap:3px;height:7px}.dt{width:7px;height:7px;border-radius:50%;box-sizing:border-box}.dt.p{background:transparent!important;border:1.5px solid}
+.cleg{display:flex;gap:14px;font-size:12px;color:var(--tx3);margin-top:12px;flex-wrap:wrap}.cleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;box-sizing:border-box}
 .row3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px}
 .bh,.br{display:grid;grid-template-columns:132px minmax(0,1fr) 92px 88px 60px 112px 160px 24px;gap:6px;align-items:center}
 .bh{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin:14px 0 4px}
@@ -390,7 +397,7 @@ function evoSVG(months,h,tall,W=640){
 }
 
 /* ---------- tela principal ---------- */
-const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Família','var(--c-casa)'],['area:marca','TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Cofres','var(--gold)'],['pagar','Contas a pagar','#d9806f'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#cfae78']];
+const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Família','var(--c-casa)'],['area:marca','TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Cofres','var(--gold)'],['pagar','Contas a pagar','#d9806f'],['calendario','Calendário','#7fb08d'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#cfae78']];
 function render(){
   $('#side').innerHTML=`<div class="brand"><div class="logo">${MARK}</div><div><b>BIGO<i>$</i></b><span>TIL JHIN</span></div></div>`+
     NAV.map(n=>`<button class="nav ${n[0]==='home'?'on':''}" data-open="${n[0]==='home'?'':n[0]}"><i style="background:${n[2]}"></i>${n[1]}</button>`).join('')+`<div class="sp"></div><button class="nav" id="out">Sair</button>`;
@@ -458,6 +465,7 @@ function drawView(){
   else if(k==='cofres'){title='Cofres';body=cofresBody()}
   else if(k==='pagar'){title='Contas a pagar';body=pagarBody()}
   else if(k==='evol'){title='Relatório do ano';body=evolBody()}
+  else if(k==='calendario'){title='Calendário';body=calBody()}
   else if(k==='prospecto'){title='Prospecto: próximos 12 meses';body=prospBody()}
   $('#mb').innerHTML=`<div class="mh"><h4>${esc(title)}</h4>${k==='area'||k==='kpi'||k==='recentes'?'':''}<button class="xb" data-closeview="1" aria-label="Fechar">×</button></div><div class="mbody">${body}</div>`;
 }
@@ -497,6 +505,29 @@ function cofresBody(){
 function pagarBody(){
   const l=dueItems();if(!l.length)return '<div class="emp">Nada pendente. Marque “ainda pendente” ao lançar uma conta que você ainda vai pagar, e os cartões com vencimento aparecem aqui sozinhos.</div>';
   return `<table class="tbl"><thead><tr><th>Vence</th><th>Conta</th><th>Área</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+l.map(i=>`<tr><td>${i.date.slice(8)}/${i.date.slice(5,7)} <span class="${dayDiff(i.date)<0?'neg':'dim'}" style="font-size:11.5px">${dueLabel(i.date)}</span></td><td>${esc(i.label)}</td><td><span class="tag" style="color:${SC[i.scope].c}">${SC[i.scope].n}</span></td><td class="n mono neg">${brl(i.amount)}</td><td class="n">${i.card?'<span class="tag">fatura</span>':`<button class="btn sm" data-paid="${i.id}">Marcar pago</button>`}</td></tr>`).join('')+'</tbody></table>';
+}
+const pad2=n=>String(n).padStart(2,'0');
+function calItems(ym){
+  const out=[];
+  S.tx.forEach(t=>{const a=S.accounts.find(x=>x.id===t.account_id);if(a&&isCard(a)||t.tx_date.slice(0,7)!==ym)return;out.push({date:t.tx_date,label:t.description,amount:t.amount,type:t.type,scope:t.scope,pend:t.status==='pendente',acc:a?a.name:''})});
+  S.accounts.filter(a=>isCard(a)&&a.due_day).forEach(a=>{const v=invoice(a,ym);if(v>0)out.push({date:ym+'-'+pad2(a.due_day),label:'Fatura '+a.name,amount:v,type:'saida',scope:a.scope,pend:ym>=ymNow(),card:true,acc:a.name})});
+  return out;
+}
+function calBody(){
+  const ym=S.ym,[Y,M]=ym.split('-').map(Number),items=calItems(ym),first=new Date(Y,M-1,1).getDay(),n=new Date(Y,M,0).getDate(),td=today();
+  let sel=S.cday&&S.cday.slice(0,7)===ym?S.cday:(td.slice(0,7)===ym?td:ym+'-01');
+  const by={};items.forEach(i=>(by[i.date]=by[i.date]||[]).push(i));
+  let g=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(x=>`<div class="wd">${x}</div>`).join('')+'<div class="dy z"></div>'.repeat(first);
+  for(let d=1;d<=n;d++){const k=ym+'-'+pad2(d),l=by[k]||[];
+    const dots=['entrada','saida'].flatMap(tp=>{const x=l.filter(i=>i.type===tp);return x.length?[`<span class="dt ${x.every(i=>i.pend)?'p':''}" style="background:var(--${tp==='entrada'?'pos':'neg'});color:var(--${tp==='entrada'?'pos':'neg'})"></span>`]:[]}).join('');
+    g+=`<button class="dy ${k===sel?'on':''} ${k===td?'td':''}" data-day="${k}"><span>${d}</span><span class="dots">${dots}</span></button>`}
+  const day=(by[sel]||[]).slice().sort((a,b)=>a.type<b.type?1:-1);
+  const pend=items.filter(i=>i.pend&&i.type==='saida'),pendSum=pend.reduce((x,i)=>x+i.amount,0);
+  const list=day.length?day.map(i=>`<div class="li"><span>${esc(i.label)}<small>${esc(i.acc)} · <span style="color:${SC[i.scope].c}">${SC[i.scope].n}</span>${i.pend?' · pendente':''}</small></span><span class="mono ${i.type==='entrada'?'pos':'neg'}">${i.type==='entrada'?'+':'−'}${brl(i.amount)}</span></div>`).join(''):'<div class="emp">Nada neste dia.</div>';
+  return `<div class="mon" style="margin-bottom:12px;width:max-content"><button data-m="-1">‹</button><span>${ymLabel(ym)}</span><button data-m="1">›</button></div>
+  <div class="calw"><div><div class="cal">${g}</div><div class="cleg"><span><i style="background:var(--pos)"></i>entrada</span><span><i style="background:var(--neg)"></i>saída</span><span><i style="border:1.5px solid var(--neg)"></i>ainda pendente / a vencer</span></div></div>
+  <div><div class="card2"><small class="dim" style="text-transform:uppercase;letter-spacing:.08em;font-size:11px">A pagar neste mês</small><div class="n mono neg" style="font-size:22px;margin:4px 0 2px">${brl(pendSum)}</div><div class="dim" style="font-size:12px">${pend.length} item${pend.length===1?'':'s'} pendente${pend.length===1?'':'s'}</div></div>
+  <h5 style="margin:16px 0 6px;font-size:13px">Lançamentos de ${sel.slice(8)}/${sel.slice(5,7)}/${sel.slice(0,4)}</h5><div class="list">${list}</div></div></div>`;
 }
 function prospBody(){
   const ms=Array.from({length:12},(_,i)=>ymAdd(ymNow(),i)),cards=S.accounts.filter(isCard);
@@ -721,7 +752,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if($('#sm').classList.contains('on')){closeSearch();return}$('#fab').classList.remove('open');if($('#fm').classList.contains('on'))closeForm();else if(S.view)closeView()}if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.panel[data-open]')){e.preventDefault();e.target.click()}});
 ['md','fm','sm'].forEach(id=>$('#'+id).addEventListener('mousedown',e=>{if(e.target.id===id){id==='fm'?closeForm():id==='sm'?closeSearch():closeView()}}));
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-open],[data-m],[data-f],[data-del],[data-edit],[data-arch],[data-lancar],[data-newacc],[data-csel],[data-cf],[data-search],[data-bulk],[data-edtx],[data-badd],[data-brow],[data-bparse],#b_ok,[data-sa],[data-st],[data-eye],[data-themet],[data-fab],[data-vnew],[data-vm],[data-vdel],[data-paid],[data-close],[data-closeview],#out,#seed');
+  const t=e.target.closest('[data-open],[data-m],[data-f],[data-del],[data-edit],[data-arch],[data-lancar],[data-newacc],[data-csel],[data-cf],[data-search],[data-day],[data-bulk],[data-edtx],[data-badd],[data-brow],[data-bparse],#b_ok,[data-sa],[data-st],[data-eye],[data-themet],[data-fab],[data-vnew],[data-vm],[data-vdel],[data-paid],[data-close],[data-closeview],#out,#seed');
   if(!t){$('#fab').classList.remove('open');return}
   try{
   const d=t.dataset;
@@ -731,6 +762,7 @@ document.addEventListener('click',async e=>{
   else if(d.m){S.ym=ymAdd(S.ym,+d.m);render();if(S.view)drawView()}
   else if(d.f){const[g,val]=d.f.split(':');S.view.f[g]=val;drawView()}
   else if(d.lancar!==undefined)lancar(d.lancar);
+  else if(d.day){S.cday=d.day;drawView()}
   else if(d.fab){$('#fab').classList.toggle('open')}
   else if(d.bulk!==undefined){bulkForm(d.bulk)}
   else if(d.edtx){const x=S.tx.find(y=>y.id===d.edtx);if(x)lancar(null,x)}
