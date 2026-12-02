@@ -1,5 +1,5 @@
 /* Guarda só a "casca" do site (HTML e ícones) para abrir como app. Nunca guarda dados: as chamadas ao Supabase são de outro domínio e passam direto. */
-const C='caixa-shell-v1';
+const C='bigo-shell-v1';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./icon-192.png'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
