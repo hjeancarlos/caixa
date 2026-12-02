@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#101215">
 <style>
-:root{--bg:#101215;--s1:#16191d;--s2:#1c2025;--s3:#272c33;--line:#ffffff10;--line2:#ffffff22;--tx:#e8eaed;--tx2:#a3aab3;--tx3:#6d7580;--ember:#d98e55;--gold:#cfae78;--pos:#7fb08d;--neg:#d9806f;--r:14px;--c-pessoal:#7fa7c9;--c-casa:#cfae78;--c-marca:#d98e55}
-[data-theme=light]{--bg:#eceff3;--s1:#ffffff;--s2:#f3f5f8;--s3:#e3e7ec;--line:#0000001a;--line2:#00000030;--tx:#1a1e23;--tx2:#4b535d;--tx3:#78818c;--ember:#c4702f;--gold:#9a7b45;--pos:#2e8a57;--neg:#c2523d;--c-pessoal:#4f81aa;--c-casa:#9a7b45;--c-marca:#c4702f}
+:root{--bg:#101215;--s1:#16191d;--s2:#1c2025;--s3:#272c33;--line:#ffffff10;--line2:#ffffff22;--tx:#e8eaed;--tx2:#a3aab3;--tx3:#6d7580;--ember:#d98e55;--gold:#cfae78;--pos:#7fb08d;--neg:#d9806f;--r:14px;--c-pessoal:#7fa7c9;--c-casa:#a98bd6;--c-marca:#d98e55}
+[data-theme=light]{--bg:#eceff3;--s1:#ffffff;--s2:#f3f5f8;--s3:#e3e7ec;--line:#0000001a;--line2:#00000030;--tx:#1a1e23;--tx2:#4b535d;--tx3:#78818c;--ember:#c4702f;--gold:#9a7b45;--pos:#2e8a57;--neg:#c2523d;--c-pessoal:#4f81aa;--c-casa:#7a5bb5;--c-marca:#c4702f}
 [data-theme=light] .btn,[data-theme=light] .logo{color:#fff}
 [data-theme=light] .modal{background:#1a1e2399}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -265,11 +265,11 @@ button.cc{transition:transform .15s}button.cc:hover{transform:translateY(-2px)}
 <script>
 const SB='https://jifjciqjrmmxerugjlsh.supabase.co';
 const KEY='sb_publishable_bt9fDOd39N1uu6hTDBcD4Q_T04s1Y3l';
-const SC={pessoal:{n:'Pessoal',c:'#7fa7c9',d:'Despesas pessoais'},casa:{n:'Casa e família',c:'#cfae78',d:'Casa, pais e família'},marca:{n:'Marca TIL JHIN',c:'#d98e55',d:'Streams, subs, doações e custos da marca'}};
+const SC={pessoal:{n:'Pessoal',c:'#7fa7c9',d:'Despesas pessoais'},casa:{n:'Família',c:'#a98bd6',d:'Casa, pais e família'},marca:{n:'TIL JHIN',c:'#d98e55',d:'Streams, subs, doações e custos da marca'}};
 const AREAS=['pessoal','casa','marca'];
 const CATS={
-  entrada:{pessoal:['Salário','Renda extra','Reembolso','Outra entrada','Estorno'],casa:['Salário','Aposentadoria / pensão','Aluguel recebido','Outra entrada','Estorno'],marca:['Doação LivePix','Comissão afiliado','Subs e Bits Twitch','YouTube AdSense','SuperChat','Publi e parceria','Estorno','Outra entrada']},
-  saida:{pessoal:['Alimentação','Transporte','Lazer','Saúde','Assinaturas','Compras','Parcelamento de fatura','Outro gasto pessoal'],casa:['Moradia','Mercado','Contas fixas','Saúde (pais)','Manutenção','Família','Outro gasto da casa'],marca:['Software e assinaturas','Servidor e hospedagem','Domínio e site','Equipamento','Marketing e anúncios','Impostos e taxas','Outro gasto da marca']}
+  entrada:{pessoal:['Salário','Renda extra','Reembolso','Outra entrada','Estorno'],casa:['Aposentadoria / pensão','Renda da mãe','Salário','Aluguel recebido','Outra entrada','Estorno'],marca:['Doação LivePix','Comissão afiliado','Subs e Bits Twitch','YouTube AdSense','SuperChat','Publi e parceria','Estorno','Outra entrada']},
+  saida:{pessoal:['Alimentação','Transporte','Lazer','Saúde','Assinaturas','Compras','Parcelamento de fatura','Outro gasto pessoal'],casa:['Mercado','Alimentação','Saúde','Assinaturas','Moradia','Contas fixas','Manutenção','Pet','Compras','Família','Outro gasto da casa'],marca:['Software e assinaturas','Servidor e hospedagem','Domínio e site','Equipamento','Marketing e anúncios','Impostos e taxas','Outro gasto da marca']}
 };
 const SOURCES=['LivePix','Twitch','YouTube','Kick','TikTok','Nuuvem / Rakuten','Kabum','Mercado Livre','Amazon','Outra'];
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -390,7 +390,7 @@ function evoSVG(months,h,tall,W=640){
 }
 
 /* ---------- tela principal ---------- */
-const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Casa e família','var(--c-casa)'],['area:marca','Marca TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Cofres','var(--gold)'],['pagar','Contas a pagar','#d9806f'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#b08fd0']];
+const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Família','var(--c-casa)'],['area:marca','TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Cofres','var(--gold)'],['pagar','Contas a pagar','#d9806f'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#cfae78']];
 function render(){
   $('#side').innerHTML=`<div class="brand"><div class="logo">${MARK}</div><div><b>BIGO<i>$</i></b><span>TIL JHIN</span></div></div>`+
     NAV.map(n=>`<button class="nav ${n[0]==='home'?'on':''}" data-open="${n[0]==='home'?'':n[0]}"><i style="background:${n[2]}"></i>${n[1]}</button>`).join('')+`<div class="sp"></div><button class="nav" id="out">Sair</button>`;
@@ -412,7 +412,7 @@ function areaPanel(sc){
 function cardsPanel(){
   const f=S.cf||'todos',cs=S.accounts.filter(a=>isCard(a)&&(f==='todos'||a.scope===f));
   const sel=cs.find(a=>a.id===S.csel)||cs[0];
-  const chips=[['todos','Todos'],['pessoal','Pessoal'],['casa','Casa'],['marca','Marca']].map(c=>`<button data-cf="${c[0]}" class="${f===c[0]?'on':''}">${c[1]}</button>`).join('');
+  const chips=[['todos','Todos'],['pessoal','Pessoal'],['casa','Família'],['marca','TIL JHIN']].map(c=>`<button data-cf="${c[0]}" class="${f===c[0]?'on':''}">${c[1]}</button>`).join('');
   let h=`<div class="panel nc"><div class="ph"><b>Cartões de crédito</b><div class="cf">${chips}<button data-bulk="${sel?sel.id:''}" style="border-color:#d98e5588;color:var(--ember)">+ Lançar fatura</button></div></div>`;
   h+=`<div class="strip">${cs.slice(0,5).map(a=>`<button class="sc ${sel&&a.id===sel.id?'on':''}" data-csel="${a.id}" style="background:linear-gradient(135deg,${esc(a.color)},${esc(a.color)}bb 60%,#000000aa)"><b>${esc(a.name)}</b><span><i>${a.last4?'•••• '+a.last4:'cartão'}</i><em>${BRANDS[a.brand]||''}</em></span></button>`).join('')}<button class="sc add" data-newacc="cartao">+ Adicionar<br>cartão</button></div>`;
   if(sel){
