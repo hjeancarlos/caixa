@@ -43,7 +43,7 @@ select option{background:#1c2025}
 
 /* shell */
 #app{display:none;height:100vh;grid-template-columns:68px minmax(0,1fr)}
-aside{background:var(--s1);border-right:1px solid var(--line);padding:16px 9px;align-items:center;display:flex;flex-direction:column;gap:3px;overflow:auto}
+aside{background:var(--s1);border-right:1px solid var(--line);padding:16px 9px;align-items:center;position:relative;z-index:50;display:flex;flex-direction:column;gap:3px;overflow:visible}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 16px}
 .brand b{font-size:14px;font-weight:600;letter-spacing:.18em;color:var(--tx);display:block;line-height:1.1}.brand span{font-size:11px;color:var(--tx3);letter-spacing:.1em}
 .nav{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:42px;padding:0;border-radius:11px;color:var(--tx2);font-size:13.5px;position:relative}
@@ -480,7 +480,7 @@ function recentPanelUnused(){
 }
 function payPanel(){
   const l=dueItems(),tot=l.reduce((a,i)=>a+i.amount,0);
-  return `<div class="panel" data-open="pagar" tabindex="0" role="button"><div class="ph"><b>Contas a pagar</b><span class="more">›</span></div><div class="list">${l.length?l.map(i=>`<div class="li ${i.auto?'auto':''}"><span>${esc(i.label)}${i.auto?'<em class="au" title="Débito automático">auto</em>':''}<small class="${dayDiff(i.date)<0?'neg':''}">${i.date.slice(8)}/${i.date.slice(5,7)} · ${dueLabel(i.date)}</small></span><span style="display:flex;align-items:center"><span class="mono neg">${brl(i.amount)}</span><button class="ok" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="Marcar como pago" aria-label="Marcar como pago">✓</button></span></div>`).join(''):'<div class="emp">Nada pendente.</div>'}</div>${l.length?`<div class="ptot"><span class="mut">Total a pagar</span><b class="mono neg">${brl(tot)}</b></div>`:''}</div>`;
+  return `<div class="panel" data-open="pagar" tabindex="0" role="button"><div class="ph"><b>Contas a pagar</b><span class="more">›</span></div><div class="list">${l.length?l.map(i=>`<div class="li ${i.auto?'auto':''}"><span>${esc(i.label)}${i.auto?'<em class="au" title="Débito automático">auto</em>':''}<small class="${dayDiff(i.date)<0?'neg':''}">${i.date.slice(8)}/${i.date.slice(5,7)} · ${dueLabel(i.date)}</small></span><span style="display:flex;align-items:center"><span class="mono neg">${brl(i.amount)}</span><button class="ok" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="${i.auto?'Conferir: já debitou? Confirmar':'Marcar como pago'}" aria-label="Marcar como pago">✓</button></span></div>`).join(''):'<div class="emp">Nada pendente.</div>'}</div>${l.length?`<div class="ptot"><span class="mut">Total a pagar</span><b class="mono neg">${brl(tot)}</b></div>`:''}</div>`;
 }
 function vaultPanel(){
   const vt=sum(S.vaults.map(v=>({amount:vaultTotal(v)})));
