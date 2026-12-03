@@ -109,7 +109,8 @@ kbd{margin-left:auto;font:11px inherit;border:1px solid var(--line2);border-radi
 .dr{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:12px;min-height:0}
 .dr .list{overflow-y:auto;flex:1}.au{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--blue,#7fa7c9);border:1px solid #7fa7c966;background:#7fa7c91c;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}.li.auto{border-left:2px solid #7fa7c9;padding-left:7px}
 .psep{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3);padding:8px 0 3px}
-.irow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;color:var(--tx)}.irow:last-child{border:0}.irow:hover{background:var(--s1)}.irow b{display:block;font-size:14px;font-weight:600}.irow small{display:block;font-size:11.5px;margin-top:2px}.irow .mono{font-size:15px}
+.irow{display:flex;align-items:center;gap:12px;width:100%;padding:7px 14px;border-bottom:1px solid var(--line);text-align:left;color:var(--tx)}.irow:last-child{border:0}.irow:hover{background:var(--s1)}.irow b{display:block;font-size:13.5px;font-weight:600}.irow small{display:block;font-size:11px;margin-top:1px}@media(max-height:900px){.irow{padding:3px 14px}.irow small{margin-top:0}}
+.irow .pi{width:24px;height:24px;border-radius:8px}.irow .pi svg{width:13px;height:13px}.irow .mono{font-size:15px}
 .ptot{display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line2);font-size:12.5px;margin-top:6px}
 .bottom{display:grid;grid-template-columns:2.3fr 1fr 1.1fr;gap:12px;min-height:0}
 .cf{display:flex;gap:6px;margin-left:auto}
@@ -557,12 +558,11 @@ function cofresBody(){
 }
 function investBody(){
   const l=INV().map(v=>({v,t:vaultTotal(v)})).sort((a,b)=>b.t-a.t),tot=l.reduce((a,x)=>a+x.t,0),fx=l.filter(x=>FIXA.includes(x.v.kind)).reduce((a,x)=>a+x.t,0),vr=tot-fx;
-  const card=(t,v,sub)=>`<div class="panel nc" style="min-height:0"><div class="ph"><b style="font-size:12.5px;color:var(--tx2)">${t}</b></div><div class="pin" style="justify-content:center"><div class="mono" style="font-size:26px;font-weight:600">${brl(v)}</div>${sub?`<small class="mut">${sub}</small>`:''}</div></div>`;
+  const card=(t,v,sub)=>`<div class="panel nc" style="min-height:0"><div class="ph"><b style="font-size:12.5px;color:var(--tx2)">${t}</b></div><div class="pin" style="justify-content:center;padding:6px 12px"><div class="mono" style="font-size:19px;font-weight:600">${brl(v)}</div>${sub?`<small class="mut">${sub}</small>`:''}</div></div>`;
   const pct=x=>x.v.cost>0?(x.t-x.v.cost)/x.v.cost*100:null;
   const rows=l.map(x=>{const p=pct(x);return `<button class="irow" data-ipos="${x.v.id}"><span class="pi">${'<svg viewBox="0 0 24 24">'+IC.trend+'</svg>'}</span><span style="min-width:0;flex:1;text-align:left"><b>${esc(x.v.name)}</b><small>${esc(x.v.institution||'—')} · ${esc(x.v.kind||'Outros')}${tot>0?' · '+(x.t/tot*100).toFixed(1).replace('.',',')+'% da carteira':''}</small></span><span style="text-align:right"><b class="mono">${brl(x.t)}</b><small class="${p==null?'mut':p>=0?'pos':'neg'}">${p==null?'sem custo informado':(p>=0?'+':'')+p.toFixed(2).replace('.',',')+'% vs custo'}</small></span></button>`}).join('');
-  return `<div class="grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px">${card('Total investido',tot,l.length+' posições')}${card('Renda fixa',fx,tot?Math.round(fx/tot*100)+'% do total':'')}${card('Renda variável e outros',vr,tot?Math.round(vr/tot*100)+'% do total':'')}</div>
-  <div class="panel nc"><div class="ph"><span class="pi"><svg viewBox="0 0 24 24">${IC.coin}</svg></span><span><b>Carteira</b><small class="mut" style="display:block">Posições e valorização</small></span><button class="btn sm" style="margin-left:auto" data-posnew="1">+ Adicionar posição</button></div><div class="pin" style="padding:0">${rows||'<div class="emp">Nenhuma posição ainda.</div>'}</div></div>
-  <p class="dim" style="font-size:12px;margin-top:10px">Para atualizar o rendimento, abra a posição e informe o valor atual. Informe também o custo (quanto você colocou) para ver a % de ganho.</p>`;
+  return `<div class="grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px">${card('Total investido',tot,l.length+' posições')}${card('Renda fixa',fx,tot?Math.round(fx/tot*100)+'% do total':'')}${card('Renda variável e outros',vr,tot?Math.round(vr/tot*100)+'% do total':'')}</div>
+  <div class="panel nc"><div class="ph"><span class="pi"><svg viewBox="0 0 24 24">${IC.coin}</svg></span><span><b>Carteira</b><small class="mut" style="display:block">Clique numa posição para atualizar o valor ou informar o custo</small></span><button class="btn sm" style="margin-left:auto" data-posnew="1">+ Adicionar posição</button></div><div class="pin" style="padding:0">${rows||'<div class="emp">Nenhuma posição ainda.</div>'}</div></div>`;
 }
 function posForm(id){
   const v=id?S.vaults.find(x=>x.id===id):null,cur=v?vaultTotal(v):0;
