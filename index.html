@@ -109,6 +109,7 @@ kbd{margin-left:auto;font:11px inherit;border:1px solid var(--line2);border-radi
 .dr{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:12px;min-height:0}
 .dr .list{overflow-y:auto;flex:1}.au{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--blue,#7fa7c9);border:1px solid #7fa7c966;background:#7fa7c91c;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}.li.auto{border-left:2px solid #7fa7c9;padding-left:7px}
 .psep{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3);padding:8px 0 3px}
+.irow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;color:var(--tx)}.irow:last-child{border:0}.irow:hover{background:var(--s1)}.irow b{display:block;font-size:14px;font-weight:600}.irow small{display:block;font-size:11.5px;margin-top:2px}.irow .mono{font-size:15px}
 .ptot{display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line2);font-size:12.5px;margin-top:6px}
 .bottom{display:grid;grid-template-columns:2.3fr 1fr 1.1fr;gap:12px;min-height:0}
 .cf{display:flex;gap:6px;margin-left:auto}
@@ -370,6 +371,8 @@ function agg(ym,scope){const l=monthTx(ym).filter(t=>!scope||t.scope===scope);co
 function cats(list,type){const m={};list.filter(t=>t.type===type).forEach(t=>{const k=t.category||'Outros';m[k]=(m[k]||0)+ +t.amount});let a=Object.entries(m).sort((x,y)=>y[1]-x[1]);if(a.length>4){const r=a.slice(4).reduce((s,x)=>s+x[1],0);a=a.slice(0,4).concat([['Outros',r]])}return a}
 const invoice=(acc,ym)=>{const l=S.tx.filter(t=>t.account_id===acc.id&&(t.invoice_month||ymOf(t.tx_date))===ym);return sum(l.filter(t=>t.type==='saida'))-sum(l.filter(isRefund))};
 const vaultTotal=v=>sum(S.moves.filter(m=>m.vault_id===v.id));
+const INV=()=>S.vaults.filter(v=>v.is_invest),COF=()=>S.vaults.filter(v=>!v.is_invest);
+const KINDS=['Renda fixa','Poupança','Ações','FIIs','Fundos','Cripto','Previdência','Outros'],FIXA=['Renda fixa','Poupança'];
 const balance=a=>{const l=S.tx.filter(t=>t.account_id===a.id&&t.status==='pago');return (+a.opening_balance||0)+sum(l.filter(t=>t.type==='entrada'))-sum(l.filter(t=>t.type==='saida'))};
 const isCard=a=>a.kind==='cartao';
 const bankTotal=()=>S.accounts.filter(a=>!isCard(a)).reduce((s,a)=>s+balance(a),0);
@@ -437,17 +440,17 @@ function evoSVG(months,h,tall,W=640){
 }
 
 /* ---------- tela principal ---------- */
-const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2.4.6 4 2.2 4 5.2"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',vault:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V6M12 18v-2.5"/>',bill:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
-const NAVI={home:'home','area:pessoal':'user','area:casa':'users','area:marca':'star',cartoes:'card',contas:'bank',recentes:'list',cofres:'vault',pagar:'bill',prospecto:'trend',evol:'bars',calendario:'cal'};
-const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Família','var(--c-casa)'],['area:marca','TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Cofres','var(--gold)'],['pagar','Contas a pagar','#d9806f'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#cfae78'],['calendario','Calendário','#cfae78']];
+const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2.4.6 4 2.2 4 5.2"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',vault:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V6M12 18v-2.5"/>',bill:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.7 0-2.8.8-2.8 2s1 1.7 2.8 2 2.8.8 2.8 2-1.1 2-2.8 2c-1.2 0-2.2-.4-2.8-1.2M12 6v2M12 16v2"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
+const NAVI={home:'home','area:pessoal':'user','area:casa':'users','area:marca':'star',cartoes:'card',contas:'bank',recentes:'list',cofres:'vault',invest:'coin',pagar:'bill',prospecto:'trend',evol:'bars',calendario:'cal'};
+const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Família','var(--c-casa)'],['area:marca','TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Cofres','var(--gold)'],['invest','Investimentos','#7fb08d'],['pagar','Contas a pagar','#d9806f'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#cfae78'],['calendario','Calendário','#cfae78']];
 function render(){
   $('#side').innerHTML=`<div class="brand"><div class="logo">${MARK}</div><div><b>BIGO<i>$</i></b><span>TIL JHIN</span></div></div>`+
     NAV.map(n=>`<button class="nav ${n[0]==='home'?'on':''}" data-open="${n[0]==='home'?'':n[0]}" data-tip="${n[1]}" title="${n[1]}" aria-label="${n[1]}" style="--c:${n[2]}"><svg viewBox="0 0 24 24">${IC[NAVI[n[0]]]}</svg><i style="background:${n[2]}"></i><span class="lb">${n[1]}</span>${n[0]==='pagar'&&alertsList().length?`<span class="bd">${alertsList().length}</span>`:''}</button>`).join('')+`<div class="sp"></div>`;
-  const t=agg(S.ym),vt=sum(S.vaults.map(v=>({amount:vaultTotal(v)})));
+  const t=agg(S.ym),vt=sum(INV().map(v=>({amount:vaultTotal(v)})));
   const kpi=(k,ic,col,lbl,val,cls)=>`<div class="panel kpi" data-open="${k}" tabindex="0" role="button"><div class="ic" style="background:${col}22;color:${col}">${ic}</div><div style="min-width:0"><small>${lbl}</small><div class="v mono ${cls||''}">${val}</div></div></div>`;
   let h=`<div class="top"><button class="srch" data-search="1">${ICON.search}<span>Buscar lançamento, conta, cartão…</span><kbd>Ctrl K</kbd></button>
    <div class="topr">${alertPill()}${('Notification' in window&&Notification.permission==='default')?'<button class="ib" data-notif="1" title="Ativar avisos de vencimento" aria-label="Ativar avisos">🔔</button>':''}<button class="ib" data-eye="1" title="${S.hide?'Mostrar valores':'Ocultar valores'}" aria-label="Ocultar ou mostrar valores">${S.hide?ICON.eyeoff:ICON.eye}</button><button class="ib" data-themet="1" title="Tema claro/escuro" aria-label="Trocar tema">${document.documentElement.dataset.theme==='light'?ICON.moon:ICON.sun}</button><div class="mon"><button data-m="-1" aria-label="Mês anterior">‹</button><span>${ymLabel(S.ym)}</span><button data-m="1" aria-label="Próximo mês">›</button></div><button class="ib" id="out" title="Sair" aria-label="Sair" style="width:auto;padding:0 13px;gap:7px;font-size:13px;display:flex;align-items:center">Sair<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div></div>`;
-  h+=`<div class="kpis">${kpi('kpi:entrada','↑','#7fb08d','Receitas do mês',brl(t.e),'pos')}${kpi('kpi:saida','↓','#d9806f','Despesas do mês',brl(t.s),'neg')}${kpi('kpi:todos','=','#cfae78','Saldo do mês',brl(t.c),t.c>=0?'pos':'neg')}${kpi('contas','▣','#7fa7c9','Saldo em contas',brl(bankTotal()))}${kpi('cofres','◆','#cfae78','Nos cofres',brl(vt))}</div>`;
+  h+=`<div class="kpis">${kpi('kpi:entrada','↑','#7fb08d','Receitas do mês',brl(t.e),'pos')}${kpi('kpi:saida','↓','#d9806f','Despesas do mês',brl(t.s),'neg')}${kpi('kpi:todos','=','#cfae78','Saldo do mês',brl(t.c),t.c>=0?'pos':'neg')}${kpi('contas','▣','#7fa7c9','Saldo em contas',brl(bankTotal()))}${kpi('invest','◆','#7fb08d','Investido',brl(vt))}</div>`;
   h+=`<div class="dash"><div class="dl"><div class="areas">${AREAS.map(a=>areaPanel(a)).join('')}</div><div class="bottom">${cardsPanel()}${contasPanel()}${evoPanel()}</div></div><div class="dr">${payPanel()}<div class="mcw">${miniCal()}</div>${vaultPanel()}</div></div>`;
   $('#main').innerHTML=h;
   if(!S.accounts.length)$('#main').insertAdjacentHTML('afterbegin',`<div class="panel" style="position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);cursor:default;border-color:var(--ember)"><b style="font-size:16px">Primeira vez aqui</b><p class="mut" style="margin:8px 0 14px">Criar contas iniciais (cartões Santander, Nubank e Itaú, conta da marca e carteira pessoal) e um cofre? Você muda tudo depois.</p><div style="display:flex;gap:10px"><button class="btn" id="seed">Criar contas iniciais</button><button class="btn ghost" data-newacc="cartao">Eu crio as minhas</button></div></div>`);
@@ -489,8 +492,8 @@ function payPanel(){
   return `<div class="panel" data-open="pagar" tabindex="0" role="button"><div class="ph">${pi('bill','#d9806f')}<b>Contas a pagar</b><span class="more">›</span></div><div class="pin"><div class="list">${l.length?l.map(i=>(i.date===firstNx&&l.some(x=>x.date.slice(0,7)<=cm)?`<div class="psep">${MESES[+i.date.slice(5,7)-1]}</div>`:'')+`<div class="li ${i.auto?'auto':''}"><span>${esc(i.label)}${i.auto?'<em class="au" title="Débito automático">auto</em>':''}<small class="${dayDiff(i.date)<0?'neg':''}">${i.date.slice(8)}/${i.date.slice(5,7)} · ${dueLabel(i.date)}</small></span><span style="display:flex;align-items:center"><span class="mono neg">${brl(i.amount)}</span><button class="ok" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="${i.auto?'Conferir: já debitou? Confirmar':'Marcar como pago'}" aria-label="Marcar como pago">✓</button></span></div>`).join(''):'<div class="emp">Nada pendente.</div>'}</div>${l.length?`<div class="ptot"><span class="mut">A pagar em ${MESES[+cm.slice(5)-1].toLowerCase()}</span><b class="mono neg">${brl(tot)}</b></div>${nx>0?`<div class="ptot" style="border:0;margin:0;padding-top:2px"><span class="mut">${MESES[+ymAdd(cm,1).slice(5)-1]} (já previsto)</span><b class="mono dim">${brl(nx)}</b></div>`:''}`:''}</div></div>`;
 }
 function vaultPanel(){
-  const vt=sum(S.vaults.map(v=>({amount:vaultTotal(v)})));
-  return `<div class="panel" data-open="cofres" tabindex="0" role="button"><div class="ph">${pi('vault','#cfae78')}<b>Cofres</b><span class="more">›</span></div><div class="pin"><div style="flex:1;min-height:0;overflow:hidden">${S.vaults.length?S.vaults.slice(0,3).map(v=>{const t=vaultTotal(v),p=v.goal?Math.min(100,Math.max(0,t)/v.goal*100):(t>0?100:0);return `<div class="vrow"><div class="t"><span>${esc(v.name)}</span><span class="mono">${brl(t)}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join(''):'<div class="emp">Crie o primeiro cofre.</div>'}</div><div class="vtot"><span class="mut">Total</span><b class="mono">${brl(vt)}</b></div></div></div>`;
+  const vt=sum(COF().map(v=>({amount:vaultTotal(v)})));
+  return `<div class="panel" data-open="cofres" tabindex="0" role="button"><div class="ph">${pi('vault','#cfae78')}<b>Cofres</b><span class="more">›</span></div><div class="pin"><div style="flex:1;min-height:0;overflow:hidden">${COF().length?COF().slice(0,3).map(v=>{const t=vaultTotal(v),p=v.goal?Math.min(100,Math.max(0,t)/v.goal*100):(t>0?100:0);return `<div class="vrow"><div class="t"><span>${esc(v.name)}</span><span class="mono">${brl(t)}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join(''):'<div class="emp">Crie o primeiro cofre.</div>'}</div><div class="vtot"><span class="mut">Total</span><b class="mono">${brl(vt)}</b></div></div></div>`;
 }
 
 /* ---------- popups de visualização ---------- */
@@ -506,6 +509,7 @@ function drawView(){
   else if(k==='contas'){title='Contas';body=contasBody(false)}
   else if(k==='cartoes'){title='Cartões de crédito';body=contasBody(true)}
   else if(k==='cofres'){title='Cofres';body=cofresBody()}
+  else if(k==='invest'){title='Investimentos';body=investBody()}
   else if(k==='pagar'){title='Contas a pagar';body=pagarBody()}
   else if(k==='evol'){title='Relatório do ano';body=evolBody()}
   else if(k==='calendario'){title='Calendário';body=calBody()}
@@ -540,11 +544,39 @@ function contasBody(cards){
   return `${tot}<div class="grid2">${l.map(a=>cardHTML(a,S.ym,'button',false)).join('')}</div>${l.length?'':'<div class="emp">'+(cards?'Nenhum cartão ainda.':'Nenhuma conta ainda.')+'</div>'}<div class="acts" style="justify-content:flex-start"><button class="btn" data-newacc="${cards?'cartao':'banco'}">+ ${cards?'Cartão':'Conta'}</button></div>`;
 }
 function cofresBody(){
-  let h=S.vaults.length?'<div class="grid2">':'<div class="emp">Crie o primeiro cofre (ex.: Reserva, Equipamento, Emergência).</div>';
-  S.vaults.forEach(v=>{const t=vaultTotal(v),p=v.goal?Math.max(0,t)/v.goal:(t>0?1:0);
+  let h=COF().length?'<div class="grid2">':'<div class="emp">Crie o primeiro cofre (ex.: Reserva, Equipamento, Emergência).</div>';
+  COF().forEach(v=>{const t=vaultTotal(v),p=v.goal?Math.max(0,t)/v.goal:(t>0?1:0);
     h+=`<div class="card2"><div style="display:flex;gap:14px;align-items:center">${safeSVG(p,v.color,92)}<div style="min-width:0"><div style="font-weight:600">${esc(v.name)} <span class="tag" style="color:${SC[v.scope].c}">${SC[v.scope].n}</span></div><div class="mono" style="font-size:24px;font-weight:600">${brl(t)}</div><div class="mut" style="font-size:12.5px">${v.goal?'meta '+brl(v.goal)+' · '+Math.round(p*100)+'%':'sem meta'}</div></div></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn sm" data-vm="${v.id}:1">Guardar</button><button class="btn ghost sm" data-vm="${v.id}:-1">Retirar</button><button class="x" data-vdel="${v.id}" style="margin-left:auto" aria-label="Apagar cofre">×</button></div></div>`});
-  if(S.vaults.length)h+='</div>';
+  if(COF().length)h+='</div>';
   return h+`<div class="acts" style="justify-content:flex-start"><button class="btn" data-vnew="1">+ Novo cofre</button></div>`;
+}
+function investBody(){
+  const l=INV().map(v=>({v,t:vaultTotal(v)})).sort((a,b)=>b.t-a.t),tot=l.reduce((a,x)=>a+x.t,0),fx=l.filter(x=>FIXA.includes(x.v.kind)).reduce((a,x)=>a+x.t,0),vr=tot-fx;
+  const card=(t,v,sub)=>`<div class="panel nc" style="min-height:0"><div class="ph"><b style="font-size:12.5px;color:var(--tx2)">${t}</b></div><div class="pin" style="justify-content:center"><div class="mono" style="font-size:26px;font-weight:600">${brl(v)}</div>${sub?`<small class="mut">${sub}</small>`:''}</div></div>`;
+  const pct=x=>x.v.cost>0?(x.t-x.v.cost)/x.v.cost*100:null;
+  const rows=l.map(x=>{const p=pct(x);return `<button class="irow" data-ipos="${x.v.id}"><span class="pi">${'<svg viewBox="0 0 24 24">'+IC.trend+'</svg>'}</span><span style="min-width:0;flex:1;text-align:left"><b>${esc(x.v.name)}</b><small>${esc(x.v.institution||'—')} · ${esc(x.v.kind||'Outros')}${tot>0?' · '+(x.t/tot*100).toFixed(1).replace('.',',')+'% da carteira':''}</small></span><span style="text-align:right"><b class="mono">${brl(x.t)}</b><small class="${p==null?'mut':p>=0?'pos':'neg'}">${p==null?'sem custo informado':(p>=0?'+':'')+p.toFixed(2).replace('.',',')+'% vs custo'}</small></span></button>`}).join('');
+  return `<div class="grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px">${card('Total investido',tot,l.length+' posições')}${card('Renda fixa',fx,tot?Math.round(fx/tot*100)+'% do total':'')}${card('Renda variável e outros',vr,tot?Math.round(vr/tot*100)+'% do total':'')}</div>
+  <div class="panel nc"><div class="ph"><span class="pi"><svg viewBox="0 0 24 24">${IC.coin}</svg></span><span><b>Carteira</b><small class="mut" style="display:block">Posições e valorização</small></span><button class="btn sm" style="margin-left:auto" data-posnew="1">+ Adicionar posição</button></div><div class="pin" style="padding:0">${rows||'<div class="emp">Nenhuma posição ainda.</div>'}</div></div>
+  <p class="dim" style="font-size:12px;margin-top:10px">Para atualizar o rendimento, abra a posição e informe o valor atual. Informe também o custo (quanto você colocou) para ver a % de ganho.</p>`;
+}
+function posForm(id){
+  const v=id?S.vaults.find(x=>x.id===id):null,cur=v?vaultTotal(v):0;
+  openForm(`<div class="mh"><h4>${v?'Editar posição':'Nova posição'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
+  <label>Nome</label><input id="p_n" placeholder="Ex.: Tesouro IPCA+ 2045, MXRF11" value="${esc(v?v.name:'')}">
+  <div class="row2"><div><label>Instituição</label><input id="p_i" placeholder="Nubank, Clear…" value="${esc(v?v.institution||'':'')}"></div><div><label>Classe</label><select id="p_k">${KINDS.map(k=>`<option ${v&&v.kind===k?'selected':''}>${k}</option>`).join('')}</select></div></div>
+  <div class="row2"><div><label>Valor atual (R$)</label><input id="p_v" inputmode="decimal" value="${v?String(cur.toFixed(2)).replace('.',','):''}"></div><div><label>Custo / quanto investi (R$)</label><input id="p_c" inputmode="decimal" placeholder="opcional" value="${v&&v.cost?String(v.cost).replace('.',','):''}"></div></div>
+  <label>Área</label><select id="p_s">${optsScope(v?v.scope:'pessoal')}</select>
+  <div class="err" id="p_e"></div><div class="acts">${v?'<button class="btn ghost" id="p_del" style="margin-right:auto;color:var(--neg)">Apagar</button>':''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="p_ok">Salvar</button></div></div>`);
+  if(v)$('#p_del').onclick=async()=>{if(confirm('Apagar esta posição e o histórico dela?')){await api('/rest/v1/vaults?id=eq.'+v.id,{m:'DELETE',h:{Prefer:'return=minimal'}});closeForm();await refreshAll()}};
+  $('#p_ok').onclick=async()=>{const n=$('#p_n').value.trim(),val=num($('#p_v').value);
+    if(!n||!(val>=0)){$('#p_e').textContent='Informe nome e valor atual.';return}
+    const row={name:n,institution:$('#p_i').value.trim()||null,kind:$('#p_k').value,cost:num($('#p_c').value)||null,scope:$('#p_s').value,is_invest:true};
+    try{let vid=v&&v.id;
+      if(v)await api('/rest/v1/vaults?id=eq.'+v.id,{m:'PATCH',b:row,h:{Prefer:'return=minimal'}});
+      else{const r=await api('/rest/v1/vaults',{m:'POST',b:row,h:{Prefer:'return=representation'}});vid=r[0].id}
+      const d=Math.round((val-cur)*100)/100;
+      if(d!==0)await api('/rest/v1/vault_moves',{m:'POST',b:{vault_id:vid,amount:d,note:v?'Atualização de valor':'Saldo inicial',move_date:today()},h:{Prefer:'return=minimal'}});
+      closeForm();await refreshAll()}catch(e){$('#p_e').textContent=e.message}};
 }
 function pagarBody(){
   const l=dueItems();const top='<div style="margin-bottom:12px"><button class="btn ghost sm" data-open="fixas">Contas fixas</button></div>';if(!l.length&&!(S.ipay||[]).length)return top+'<div class="emp">Nada pendente. Marque “ainda pendente” ao lançar uma conta que você ainda vai pagar, e os cartões com vencimento aparecem aqui sozinhos.</div>';
@@ -847,7 +879,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if($('#sm').classList.contains('on')){closeSearch();return}$('#fab').classList.remove('open');if($('#fm').classList.contains('on'))closeForm();else if(S.view)closeView()}if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.panel[data-open]')){e.preventDefault();e.target.click()}});
 ['md','fm','sm'].forEach(id=>$('#'+id).addEventListener('mousedown',e=>{if(e.target.id===id){id==='fm'?closeForm():id==='sm'?closeSearch():closeView()}}));
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-open],[data-m],[data-f],[data-del],[data-edit],[data-arch],[data-lancar],[data-newacc],[data-csel],[data-cf],[data-search],[data-ipay],[data-iundo],[data-notif],#out,[data-payv],[data-bnew],[data-bedit],[data-bdel],[data-day],[data-bulk],[data-edtx],[data-badd],[data-brow],[data-bparse],#b_ok,[data-sa],[data-st],[data-eye],[data-themet],[data-fab],[data-vnew],[data-vm],[data-vdel],[data-paid],[data-close],[data-closeview],#out,#seed');
+  const t=e.target.closest('[data-open],[data-m],[data-f],[data-del],[data-edit],[data-arch],[data-lancar],[data-newacc],[data-csel],[data-cf],[data-search],[data-ipos],[data-posnew],[data-ipay],[data-iundo],[data-notif],#out,[data-payv],[data-bnew],[data-bedit],[data-bdel],[data-day],[data-bulk],[data-edtx],[data-badd],[data-brow],[data-bparse],#b_ok,[data-sa],[data-st],[data-eye],[data-themet],[data-fab],[data-vnew],[data-vm],[data-vdel],[data-paid],[data-close],[data-closeview],#out,#seed');
   if(!t){$('#fab').classList.remove('open');return}
   try{
   const d=t.dataset;
@@ -885,6 +917,8 @@ document.addEventListener('click',async e=>{
   else if(d.del){if(confirm('Apagar este lançamento?')){await api('/rest/v1/transactions?id=eq.'+d.del,{m:'DELETE',h:{Prefer:'return=minimal'}});await refreshAll()}}
   else if(d.paid){await api('/rest/v1/transactions?id=eq.'+d.paid,{m:'PATCH',b:{status:'pago'},h:{Prefer:'return=minimal'}});await refreshAll()}
   else if(d.vnew)cofreForm();
+  else if(d.ipos)posForm(d.ipos);
+  else if(d.posnew)posForm();
   else if(d.vm){const[id,s]=d.vm.split(':');moveForm(id,+s)}
   else if(d.vdel){if(confirm('Apagar este cofre e o histórico dele?')){await api('/rest/v1/vaults?id=eq.'+d.vdel,{m:'DELETE',h:{Prefer:'return=minimal'}});await refreshAll()}}
   else if(t.id==='out')logout();
