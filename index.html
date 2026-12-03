@@ -166,15 +166,15 @@ textarea:focus{border-color:var(--ember)}
 .br .pp{display:flex;align-items:center;gap:3px}.br .pp input{padding:7px 4px;text-align:center}
 .bsum{margin-top:10px;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 .bscroll{max-height:42vh;overflow:auto;padding-right:4px}
-#fab{position:fixed;right:22px;bottom:20px;z-index:40;display:none}
-#fabb{width:52px;height:52px;border-radius:50%;background:var(--ember);color:#15171a;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 10px 26px -8px #000c;transition:transform .15s}
+#fab{position:fixed;left:9px;bottom:16px;z-index:60;display:none}
+#fabb{width:50px;height:50px;border-radius:50%;background:var(--ember);color:#15171a;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 10px 26px -8px #000c;transition:transform .15s}
 [data-theme=light] #fabb{color:#fff}
 #fabb:hover{transform:scale(1.07)}#fab.open #fabb{transform:rotate(45deg)}
-.fabm{position:absolute;right:0;bottom:62px;display:none;flex-direction:column;gap:6px;min-width:190px;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:6px;box-shadow:0 20px 50px -16px #000}
+.fabm{position:absolute;left:0;bottom:60px;display:none;flex-direction:column;gap:6px;min-width:190px;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:6px;box-shadow:0 20px 50px -16px #000}
 #fab.open .fabm{display:flex}
 .fabm button{padding:9px 12px;border-radius:9px;font-size:13.5px;color:var(--tx);display:flex;gap:10px;align-items:center}.fabm button:hover{background:var(--s2)}.fabm i{font-style:normal;color:var(--ember);width:16px;text-align:center}
 .mcw .mc{margin:0;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:10px 12px}@media(max-height:940px){.mcw{display:none}.dr{grid-template-rows:minmax(0,1fr) auto}}
-.dr .panel:last-child .vtot{padding-right:60px}
+
 .modal.sm{place-items:start center;padding-top:11vh}
 .sbar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}.sbar svg{width:18px;height:18px;color:var(--tx3);flex:none}
 .sbar input{border:0;background:none;padding:0;font-size:15px;border-radius:0}
@@ -196,7 +196,7 @@ textarea:focus{border-color:var(--ember)}
 .acct:hover{background:var(--s2)}.acct i{width:9px;height:9px;border-radius:3px;flex:none}
 .acct .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct small{display:block;font-size:10.5px;color:var(--tx3)}
 @media(max-width:1500px){.rs>svg{display:none}.rs{grid-template-columns:1fr}}
-@media(max-height:860px){.invs .ir .bar,.invs .ir small:last-child{display:none}.rs .rw:nth-of-type(n+5){display:none}.dr .panel:last-child{padding-right:70px}.invs{padding:8px 12px}.invs .amt{font-size:20px}}
+@media(max-height:860px){.invs .ir .bar,.invs .ir small:last-child{display:none}.rs .rw:nth-of-type(n+5){display:none}.invs{padding:8px 12px}.invs .amt{font-size:20px}}
 [data-theme=light] .sc{opacity:.82}
 @media(max-width:1500px){.bottom{grid-template-columns:2.2fr 1fr}.evo{display:none}.areas .lg{display:none}.areas .dn{justify-content:center}}
 .list{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden}
@@ -442,7 +442,7 @@ function evoSVG(months,h,tall,W=640){
 /* ---------- tela principal ---------- */
 const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2.4.6 4 2.2 4 5.2"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',vault:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V6M12 18v-2.5"/>',bill:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.7 0-2.8.8-2.8 2s1 1.7 2.8 2 2.8.8 2.8 2-1.1 2-2.8 2c-1.2 0-2.2-.4-2.8-1.2M12 6v2M12 16v2"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
 const NAVI={home:'home','area:pessoal':'user','area:casa':'users','area:marca':'star',cartoes:'card',contas:'bank',recentes:'list',cofres:'vault',invest:'coin',pagar:'bill',prospecto:'trend',evol:'bars',calendario:'cal'};
-const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Família','var(--c-casa)'],['area:marca','TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Cofres','var(--gold)'],['invest','Investimentos','#7fb08d'],['pagar','Contas a pagar','#d9806f'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#cfae78'],['calendario','Calendário','#cfae78']];
+const NAV=[['home','Visão geral','var(--ember)'],['area:pessoal','Pessoal','var(--c-pessoal)'],['area:casa','Família','var(--c-casa)'],['area:marca','TIL JHIN','var(--c-marca)'],['cartoes','Cartões','#8a05be'],['contas','Contas','#5b7083'],['recentes','Lançamentos','#9aa86f'],['cofres','Metas','var(--gold)'],['invest','Investimentos','#7fb08d'],['pagar','Contas a pagar','#d9806f'],['prospecto','Prospecto','#7fa7c9'],['evol','Relatório','#cfae78'],['calendario','Calendário','#cfae78']];
 function render(){
   $('#side').innerHTML=`<div class="brand"><div class="logo">${MARK}</div><div><b>BIGO<i>$</i></b><span>TIL JHIN</span></div></div>`+
     NAV.map(n=>`<button class="nav ${n[0]==='home'?'on':''}" data-open="${n[0]==='home'?'':n[0]}" data-tip="${n[1]}" title="${n[1]}" aria-label="${n[1]}" style="--c:${n[2]}"><svg viewBox="0 0 24 24">${IC[NAVI[n[0]]]}</svg><i style="background:${n[2]}"></i><span class="lb">${n[1]}</span>${n[0]==='pagar'&&alertsList().length?`<span class="bd">${alertsList().length}</span>`:''}</button>`).join('')+`<div class="sp"></div>`;
@@ -493,7 +493,7 @@ function payPanel(){
 }
 function vaultPanel(){
   const vt=sum(COF().map(v=>({amount:vaultTotal(v)})));
-  return `<div class="panel" data-open="cofres" tabindex="0" role="button"><div class="ph">${pi('vault','#cfae78')}<b>Cofres</b><span class="more">›</span></div><div class="pin"><div style="flex:1;min-height:0;overflow:hidden">${COF().length?COF().slice(0,3).map(v=>{const t=vaultTotal(v),p=v.goal?Math.min(100,Math.max(0,t)/v.goal*100):(t>0?100:0);return `<div class="vrow"><div class="t"><span>${esc(v.name)}</span><span class="mono">${brl(t)}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join(''):'<div class="emp">Crie o primeiro cofre.</div>'}</div><div class="vtot"><span class="mut">Total</span><b class="mono">${brl(vt)}</b></div></div></div>`;
+  return `<div class="panel" data-open="cofres" tabindex="0" role="button"><div class="ph">${pi('vault','#cfae78')}<b>Metas</b><span class="more">›</span></div><div class="pin"><div style="flex:1;min-height:0;overflow:hidden">${COF().length?COF().slice(0,3).map(v=>{const t=vaultTotal(v),p=v.goal?Math.min(100,Math.max(0,t)/v.goal*100):(t>0?100:0);return `<div class="vrow"><div class="t"><span>${esc(v.name)}</span><span class="mono">${brl(t)}</span></div><div class="bar"><i style="width:${p}%"></i></div><small class="mut" style="font-size:11px;display:flex;justify-content:space-between;margin-top:3px"><span>${v.goal?'meta '+brl(v.goal):'sem meta'}${v.target_date?' · até '+MESES[+v.target_date.slice(5,7)-1].slice(0,3).toLowerCase()+'/'+v.target_date.slice(2,4):''}</span><span>${v.goal?Math.round(p)+'%':''}</span></small></div>`}).join(''):'<div class="emp">Crie a primeira meta.</div>'}</div><div class="vtot"><span class="mut">Total</span><b class="mono">${brl(vt)}</b></div></div></div>`;
 }
 
 /* ---------- popups de visualização ---------- */
@@ -508,7 +508,7 @@ function drawView(){
   else if(k==='card'){const a=S.accounts.find(x=>x.id===arg);if(!a){closeView();return}title=a.name;body=cardBody(a)}
   else if(k==='contas'){title='Contas';body=contasBody(false)}
   else if(k==='cartoes'){title='Cartões de crédito';body=contasBody(true)}
-  else if(k==='cofres'){title='Cofres';body=cofresBody()}
+  else if(k==='cofres'){title='Metas';body=cofresBody()}
   else if(k==='invest'){title='Investimentos';body=investBody()}
   else if(k==='pagar'){title='Contas a pagar';body=pagarBody()}
   else if(k==='evol'){title='Relatório do ano';body=evolBody()}
@@ -544,11 +544,16 @@ function contasBody(cards){
   return `${tot}<div class="grid2">${l.map(a=>cardHTML(a,S.ym,'button',false)).join('')}</div>${l.length?'':'<div class="emp">'+(cards?'Nenhum cartão ainda.':'Nenhuma conta ainda.')+'</div>'}<div class="acts" style="justify-content:flex-start"><button class="btn" data-newacc="${cards?'cartao':'banco'}">+ ${cards?'Cartão':'Conta'}</button></div>`;
 }
 function cofresBody(){
-  let h=COF().length?'<div class="grid2">':'<div class="emp">Crie o primeiro cofre (ex.: Reserva, Equipamento, Emergência).</div>';
-  COF().forEach(v=>{const t=vaultTotal(v),p=v.goal?Math.max(0,t)/v.goal:(t>0?1:0);
-    h+=`<div class="card2"><div style="display:flex;gap:14px;align-items:center">${safeSVG(p,v.color,92)}<div style="min-width:0"><div style="font-weight:600">${esc(v.name)} <span class="tag" style="color:${SC[v.scope].c}">${SC[v.scope].n}</span></div><div class="mono" style="font-size:24px;font-weight:600">${brl(t)}</div><div class="mut" style="font-size:12.5px">${v.goal?'meta '+brl(v.goal)+' · '+Math.round(p*100)+'%':'sem meta'}</div></div></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn sm" data-vm="${v.id}:1">Guardar</button><button class="btn ghost sm" data-vm="${v.id}:-1">Retirar</button><button class="x" data-vdel="${v.id}" style="margin-left:auto" aria-label="Apagar cofre">×</button></div></div>`});
-  if(COF().length)h+='</div>';
-  return h+`<div class="acts" style="justify-content:flex-start"><button class="btn" data-vnew="1">+ Novo cofre</button></div>`;
+  const L=COF().map(v=>({v,t:vaultTotal(v)}));
+  const card=x=>{const v=x.v,t=x.t,p=v.goal?Math.min(100,Math.max(0,t)/v.goal*100):(t>0?100:0);
+    return `<div class="card2"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag" style="color:${SC[v.scope].c}">${SC[v.scope].n}</span><button class="x" data-vdel="${v.id}" aria-label="Apagar meta">×</button></div>
+    <div style="font-size:21px;font-weight:600;margin:6px 0 2px">${esc(v.name)}</div>
+    <div class="mut" style="font-size:12.5px;margin-bottom:12px">${brl(t)}${v.goal?' de '+brl(v.goal):' guardados · sem meta'}</div>
+    <div class="bar" style="height:8px"><i style="width:${p}%;background:${esc(v.color||'var(--ember)')}"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:8px;color:var(--tx3)"><span>${v.target_date?'Até '+MESES[+v.target_date.slice(5,7)-1].slice(0,3).toLowerCase()+'. de '+v.target_date.slice(0,4):'Sem prazo'}</span><b style="color:var(--tx)">${v.goal?Math.round(p)+'%':''}</b></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" data-vm="${v.id}:1">Guardar</button><button class="btn ghost sm" data-vm="${v.id}:-1">Retirar</button></div></div>`};
+  return `<div class="panel nc"><div class="ph"><span class="pi"><svg viewBox="0 0 24 24">${IC.vault}</svg></span><span><b>Metas em progresso</b><small class="mut" style="display:block">${L.length} ${L.length===1?'meta':'metas'}</small></span><button class="btn sm" style="margin-left:auto" data-vnew="1">+ Nova meta</button></div><div class="pin" style="background:none;border:0;padding:0">${L.length?`<div class="grid2">${L.map(card).join('')}</div>`:'<div class="emp">Crie a primeira meta (ex.: Reserva de emergência, Upgrade do setup, Viagem).</div>'}</div></div>
+  <p class="dim" style="font-size:12px;margin-top:10px">Investimentos ficam na aba própria. Aqui ficam só os objetivos com valor e prazo.</p>`;
 }
 function investBody(){
   const l=INV().map(v=>({v,t:vaultTotal(v)})).sort((a,b)=>b.t-a.t),tot=l.reduce((a,x)=>a+x.t,0),fx=l.filter(x=>FIXA.includes(x.v.kind)).reduce((a,x)=>a+x.t,0),vr=tot-fx;
@@ -824,11 +829,11 @@ function contaForm(a,kind){
   };
 }
 function cofreForm(){
-  openForm(`<div class="mh"><h4>Novo cofre</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody"><label>Nome</label><input id="v_n" placeholder="Ex.: Reserva de emergência">
-  <div class="row2"><div><label>Meta (R$)</label><input id="v_g" inputmode="decimal" placeholder="opcional"></div><div><label>Área</label><select id="v_s">${optsScope('pessoal')}</select></div></div>
+  openForm(`<div class="mh"><h4>Nova meta</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody"><label>Nome</label><input id="v_n" placeholder="Ex.: Reserva de emergência, Viagem">
+  <div class="row2"><div><label>Meta (R$)</label><input id="v_g" inputmode="decimal" placeholder="opcional"></div><div><label>Prazo</label><input id="v_t" type="date"></div></div><label>Área</label><select id="v_s">${optsScope('pessoal')}</select>
   <div class="err" id="v_e"></div><div class="acts"><button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="v_ok">Criar</button></div></div>`);
   $('#v_ok').onclick=async()=>{if(!$('#v_n').value.trim()){$('#v_e').textContent='Dê um nome.';return}
-    try{await api('/rest/v1/vaults',{m:'POST',b:{name:$('#v_n').value.trim(),goal:num($('#v_g').value)||null,scope:$('#v_s').value},h:{Prefer:'return=minimal'}});closeForm();await refreshAll()}catch(err){$('#v_e').textContent=err.message}};
+    try{await api('/rest/v1/vaults',{m:'POST',b:{name:$('#v_n').value.trim(),goal:num($('#v_g').value)||null,target_date:$('#v_t').value||null,scope:$('#v_s').value},h:{Prefer:'return=minimal'}});closeForm();await refreshAll()}catch(err){$('#v_e').textContent=err.message}};
 }
 function moveForm(id,sign){
   const v=S.vaults.find(x=>x.id===id);
@@ -920,7 +925,7 @@ document.addEventListener('click',async e=>{
   else if(d.ipos)posForm(d.ipos);
   else if(d.posnew)posForm();
   else if(d.vm){const[id,s]=d.vm.split(':');moveForm(id,+s)}
-  else if(d.vdel){if(confirm('Apagar este cofre e o histórico dele?')){await api('/rest/v1/vaults?id=eq.'+d.vdel,{m:'DELETE',h:{Prefer:'return=minimal'}});await refreshAll()}}
+  else if(d.vdel){if(confirm('Apagar esta meta e o histórico dela?')){await api('/rest/v1/vaults?id=eq.'+d.vdel,{m:'DELETE',h:{Prefer:'return=minimal'}});await refreshAll()}}
   else if(t.id==='out')logout();
   else if(t.id==='seed')await seed();
   if(t.closest('#fab')&&!d.fab)$('#fab').classList.remove('open');
