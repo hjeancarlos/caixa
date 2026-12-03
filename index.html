@@ -51,7 +51,7 @@ aside{background:var(--s1);border-right:1px solid var(--line);padding:18px 12px;
 .nav.on{background:var(--s2);color:var(--tx);box-shadow:inset 2px 0 var(--ember)}
 .nav i{width:9px;height:9px;border-radius:3px;flex:none}
 .sp{flex:1}
-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1.05fr);gap:12px;padding:14px 18px 16px;height:100vh;overflow:hidden;min-width:0}
+main{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:14px 18px 16px;height:100vh;overflow:hidden;min-width:0}
 .top{display:flex;align-items:center;gap:10px;min-height:env(titlebar-area-height,0px);-webkit-app-region:drag;app-region:drag}
 .top button,.top .mon{-webkit-app-region:no-drag;app-region:no-drag}
 .top .topr{margin-right:max(0px,calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) - 18px))}
@@ -97,8 +97,11 @@ kbd{margin-left:auto;font:11px inherit;border:1px solid var(--line2);border-radi
 .lg i{width:9px;height:9px;border-radius:50%;flex:none}
 .emp{color:var(--tx3);font-size:13px;margin:auto;text-align:center;padding:8px}
 
-.bottom{display:grid;grid-template-columns:2.3fr 1fr 1.1fr .95fr;gap:12px;min-height:0}
-.stack{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:0}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,21vw,350px);gap:12px;min-height:0}
+.dl{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.05fr);gap:12px;min-height:0}
+.dr{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0}
+.dr .list{overflow-y:auto;flex:1}.ptot{display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line2);font-size:12.5px;margin-top:6px}
+.bottom{display:grid;grid-template-columns:2.3fr 1fr 1.1fr;gap:12px;min-height:0}
 .cf{display:flex;gap:6px;margin-left:auto}
 .cf button{padding:3px 11px;border-radius:20px;border:1px solid var(--line);font-size:12px;color:var(--tx2)}
 .cf button:hover{color:var(--tx)}.cf button.on{border-color:#d98e5588;color:var(--tx);background:#d98e5522}
@@ -160,7 +163,7 @@ textarea:focus{border-color:var(--ember)}
 .fabm{position:absolute;right:0;bottom:62px;display:none;flex-direction:column;gap:6px;min-width:190px;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:6px;box-shadow:0 20px 50px -16px #000}
 #fab.open .fabm{display:flex}
 .fabm button{padding:9px 12px;border-radius:9px;font-size:13.5px;color:var(--tx);display:flex;gap:10px;align-items:center}.fabm button:hover{background:var(--s2)}.fabm i{font-style:normal;color:var(--ember);width:16px;text-align:center}
-.stack .panel:last-child .vtot{padding-right:60px}
+.dr .panel:last-child .vtot{padding-right:60px}
 .modal.sm{place-items:start center;padding-top:11vh}
 .sbar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}.sbar svg{width:18px;height:18px;color:var(--tx3);flex:none}
 .sbar input{border:0;background:none;padding:0;font-size:15px;border-radius:0}
@@ -182,9 +185,9 @@ textarea:focus{border-color:var(--ember)}
 .acct:hover{background:var(--s2)}.acct i{width:9px;height:9px;border-radius:3px;flex:none}
 .acct .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct small{display:block;font-size:10.5px;color:var(--tx3)}
 @media(max-width:1500px){.rs>svg{display:none}.rs{grid-template-columns:1fr}}
-@media(max-height:860px){.invs .ir .bar,.invs .ir small:last-child{display:none}.rs .rw:nth-of-type(n+5){display:none}.stack .panel:last-child{padding-right:70px}.invs{padding:8px 12px}.invs .amt{font-size:20px}}
+@media(max-height:860px){.invs .ir .bar,.invs .ir small:last-child{display:none}.rs .rw:nth-of-type(n+5){display:none}.dr .panel:last-child{padding-right:70px}.invs{padding:8px 12px}.invs .amt{font-size:20px}}
 [data-theme=light] .sc{opacity:.82}
-@media(max-width:1500px){.bottom{grid-template-columns:2.2fr 1fr .95fr}.evo{display:none}}
+@media(max-width:1500px){.bottom{grid-template-columns:2.2fr 1fr}.evo{display:none}}
 .list{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden}
 .li{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)}
 .li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -249,7 +252,7 @@ button.cc{transition:transform .15s}button.cc:hover{transform:translateY(-2px)}
  .top{grid-template-columns:1fr}.topr{justify-content:center}
  .kpis{grid-template-columns:1fr 1fr}
  .areas,.bottom{grid-template-columns:1fr}
- .evo{display:block}.stack{grid-template-rows:auto auto}.cdet{grid-template-columns:1fr}.strip{overflow-x:auto}
+ .evo{display:block}.dash,.dl,.dr{display:flex;flex-direction:column}.cdet{grid-template-columns:1fr}.strip{overflow-x:auto}
  .panel{min-height:200px}
  .abody{grid-template-columns:1fr}
 }
@@ -433,8 +436,7 @@ function render(){
   let h=`<div class="top"><button class="srch" data-search="1">${ICON.search}<span>Buscar lançamento, conta, cartão…</span><kbd>Ctrl K</kbd></button>
    <div class="topr">${alertPill()}${('Notification' in window&&Notification.permission==='default')?'<button class="ib" data-notif="1" title="Ativar avisos de vencimento" aria-label="Ativar avisos">🔔</button>':''}<button class="ib" data-eye="1" title="${S.hide?'Mostrar valores':'Ocultar valores'}" aria-label="Ocultar ou mostrar valores">${S.hide?ICON.eyeoff:ICON.eye}</button><button class="ib" data-themet="1" title="Tema claro/escuro" aria-label="Trocar tema">${document.documentElement.dataset.theme==='light'?ICON.moon:ICON.sun}</button><div class="mon"><button data-m="-1" aria-label="Mês anterior">‹</button><span>${ymLabel(S.ym)}</span><button data-m="1" aria-label="Próximo mês">›</button></div><button class="ib" id="out" title="Sair" aria-label="Sair" style="width:auto;padding:0 13px;gap:7px;font-size:13px;display:flex;align-items:center">Sair<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div></div>`;
   h+=`<div class="kpis">${kpi('kpi:entrada','↑','#7fb08d','Receitas do mês',brl(t.e),'pos')}${kpi('kpi:saida','↓','#d9806f','Despesas do mês',brl(t.s),'neg')}${kpi('kpi:todos','=','#cfae78','Saldo do mês',brl(t.c),t.c>=0?'pos':'neg')}${kpi('contas','▣','#7fa7c9','Saldo em contas',brl(bankTotal()))}${kpi('cofres','◆','#cfae78','Nos cofres',brl(vt))}</div>`;
-  h+=`<div class="areas">${AREAS.map(a=>areaPanel(a)).join('')}</div>`;
-  h+=`<div class="bottom">${cardsPanel()}${contasPanel()}${evoPanel()}<div class="stack">${payPanel()}${vaultPanel()}</div></div>`;
+  h+=`<div class="dash"><div class="dl"><div class="areas">${AREAS.map(a=>areaPanel(a)).join('')}</div><div class="bottom">${cardsPanel()}${contasPanel()}${evoPanel()}</div></div><div class="dr">${payPanel()}${vaultPanel()}</div></div>`;
   $('#main').innerHTML=h;
   if(!S.accounts.length)$('#main').insertAdjacentHTML('afterbegin',`<div class="panel" style="position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);cursor:default;border-color:var(--ember)"><b style="font-size:16px">Primeira vez aqui</b><p class="mut" style="margin:8px 0 14px">Criar contas iniciais (cartões Santander, Nubank e Itaú, conta da marca e carteira pessoal) e um cofre? Você muda tudo depois.</p><div style="display:flex;gap:10px"><button class="btn" id="seed">Criar contas iniciais</button><button class="btn ghost" data-newacc="cartao">Eu crio as minhas</button></div></div>`);
 }
@@ -469,8 +471,8 @@ function recentPanelUnused(){
   return `<div class="panel" data-open="recentes" tabindex="0" role="button"><div class="ph"><b>Lançamentos</b><span class="more">ver todos ›</span></div><div class="list">${l.length?l.map(t=>`<div class="li"><span>${esc(t.description)}<small>${t.tx_date.slice(8)}/${t.tx_date.slice(5,7)}</small></span><span class="mono ${t.type==='entrada'?'pos':'neg'}">${t.type==='entrada'?'+':'−'}${brl(t.amount)}</span></div>`).join(''):'<div class="emp">Nada lançado ainda.</div>'}</div></div>`;
 }
 function payPanel(){
-  const l=dueItems().slice(0,6);
-  return `<div class="panel" data-open="pagar" tabindex="0" role="button"><div class="ph"><b>Contas a pagar</b><span class="more">›</span></div><div class="list">${l.length?l.map(i=>`<div class="li"><span>${esc(i.label)}<small class="${dayDiff(i.date)<0?'neg':''}">${dueLabel(i.date)}</small></span><span style="display:flex;align-items:center"><span class="mono neg">${brl(i.amount)}</span><button class="ok" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="Marcar como pago" aria-label="Marcar como pago">✓</button></span></div>`).join(''):'<div class="emp">Nada pendente.</div>'}</div></div>`;
+  const l=dueItems(),tot=l.reduce((a,i)=>a+i.amount,0);
+  return `<div class="panel" data-open="pagar" tabindex="0" role="button"><div class="ph"><b>Contas a pagar</b><span class="more">›</span></div><div class="list">${l.length?l.map(i=>`<div class="li"><span>${esc(i.label)}<small class="${dayDiff(i.date)<0?'neg':''}">${i.date.slice(8)}/${i.date.slice(5,7)} · ${dueLabel(i.date)}</small></span><span style="display:flex;align-items:center"><span class="mono neg">${brl(i.amount)}</span><button class="ok" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="Marcar como pago" aria-label="Marcar como pago">✓</button></span></div>`).join(''):'<div class="emp">Nada pendente.</div>'}</div>${l.length?`<div class="ptot"><span class="mut">Total a pagar</span><b class="mono neg">${brl(tot)}</b></div>`:''}</div>`;
 }
 function vaultPanel(){
   const vt=sum(S.vaults.map(v=>({amount:vaultTotal(v)})));
