@@ -343,7 +343,7 @@ async function refreshAll(){await load();render();if(S.view)drawView()}
 
 /* ---------- cálculos ---------- */
 const virtTx=ym=>{if(ym<ymNow())return[];const[y,m]=ym.split('-').map(Number),last=new Date(y,m,0).getDate();
-  return(S.bills||[]).filter(b=>b.active&&b.start_month<=ym&&!S.tx.some(t=>t.bill_id===b.id&&t.invoice_month===ym)).map(b=>({id:'v:'+b.id+':'+ym,virtual:true,bill_id:b.id,account_id:b.account_id,tx_date:ym+'-'+String(Math.min(b.due_day,last)).padStart(2,'0'),description:b.name,amount:+b.base_amount,type:'saida',scope:b.scope,category:b.category,status:'pendente',recurring:true,invoice_month:ym}))};
+  return(S.bills||[]).filter(b=>b.active&&b.start_month<=ym&&!S.tx.some(t=>t.bill_id===b.id&&t.invoice_month===ym)).map(b=>({id:'v:'+b.id+':'+ym,virtual:true,bill_id:b.id,account_id:b.account_id,tx_date:ym+'-'+String(Math.min(b.due_day,last)).padStart(2,'0'),description:b.name,amount:+b.base_amount,type:b.type||'saida',scope:b.scope,category:b.category,status:'pendente',recurring:true,invoice_month:ym}))};
 const monthTx=ym=>S.tx.filter(t=>(t.invoice_month||ymOf(t.tx_date))===ym).concat(virtTx(ym));
 const isRefund=t=>t.type==='entrada'&&t.category==='Estorno';
 function agg(ym,scope){const l=monthTx(ym).filter(t=>!scope||t.scope===scope);const e=sum(l.filter(t=>t.type==='entrada'&&!isRefund(t))),s=sum(l.filter(t=>t.type==='saida'))-sum(l.filter(isRefund));return{e,s,c:e-s,l}}
@@ -359,7 +359,7 @@ const accName=id=>(S.accounts.find(a=>a.id===id)||{}).name||'';
 function dueItems(){
   const t=today(),out=[];
   S.tx.filter(x=>x.type==='saida'&&x.status==='pendente').forEach(x=>out.push({date:x.tx_date,label:x.description,amount:+x.amount,id:x.id,scope:x.scope}));
-  [ymNow(),ymAdd(ymNow(),1)].forEach(ym=>virtTx(ym).forEach(x=>out.push({date:x.tx_date,label:x.description+' (previsto)',amount:x.amount,id:x.id,scope:x.scope,virtual:true})));
+  [ymNow(),ymAdd(ymNow(),1)].forEach(ym=>virtTx(ym).filter(x=>x.type==='saida').forEach(x=>out.push({date:x.tx_date,label:x.description+' (previsto)',amount:x.amount,id:x.id,scope:x.scope,virtual:true})));
   S.accounts.filter(a=>a.kind==='cartao'&&a.due_day).forEach(a=>{[ymNow(),ymAdd(ymNow(),1)].forEach(ym=>{const v=invoice(a,ym);const d=ym+'-'+String(a.due_day).padStart(2,'0');if(v>0&&d>=t)out.push({date:d,label:'Fatura '+a.name,amount:v,card:true,scope:a.scope})})});
   return out.sort((a,b)=>a.date<b.date?-1:1);
 }
@@ -482,7 +482,7 @@ function drawView(){
 }
 function txTable(list){
   if(!list.length)return '<div class="emp">Nada lançado.</div>';
-  return `<table class="tbl"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+list.map(t=>`<tr><td>${t.tx_date.slice(8)}/${t.tx_date.slice(5,7)}</td><td>${esc(t.description)} ${t.virtual?'<span class="tag" style="color:var(--gold)">previsto</span>':t.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}${t.recurring?' <span class="tag">fixo</span>':''}</td><td class="mut">${esc(accName(t.account_id))}${t.card_last4?` <span class="tag">•••• ${t.card_last4}</span>`:''}</td><td><span class="tag" style="color:${SC[t.scope].c}">${SC[t.scope].n}</span> ${esc(t.category||'')}</td><td class="n mono ${t.type==='entrada'?'pos':'neg'}">${t.type==='entrada'?'+':'−'}${brl(t.amount)}</td><td class="n" style="white-space:nowrap">${t.virtual?`<button class="btn sm" data-payv="${t.id}">Pagar</button>`:`<button class="x" data-edtx="${t.id}" aria-label="Editar" title="Editar">✎</button><button class="x" data-del="${t.id}" aria-label="Apagar">×</button>`}</td></tr>`).join('')+'</tbody></table>';
+  return `<table class="tbl"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+list.map(t=>`<tr><td>${t.tx_date.slice(8)}/${t.tx_date.slice(5,7)}</td><td>${esc(t.description)} ${t.virtual?'<span class="tag" style="color:var(--gold)">previsto</span>':t.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}${t.recurring?' <span class="tag">fixo</span>':''}</td><td class="mut">${esc(accName(t.account_id))}${t.card_last4?` <span class="tag">•••• ${t.card_last4}</span>`:''}</td><td><span class="tag" style="color:${SC[t.scope].c}">${SC[t.scope].n}</span> ${esc(t.category||'')}</td><td class="n mono ${t.type==='entrada'?'pos':'neg'}">${t.type==='entrada'?'+':'−'}${brl(t.amount)}</td><td class="n" style="white-space:nowrap">${t.virtual?`<button class="btn sm" data-payv="${t.id}">${t.type==='entrada'?'Receber':'Pagar'}</button>`:`<button class="x" data-edtx="${t.id}" aria-label="Editar" title="Editar">✎</button><button class="x" data-del="${t.id}" aria-label="Apagar">×</button>`}</td></tr>`).join('')+'</tbody></table>';
 }
 function listBody(v,all){
   const f=v.f;let l=all?S.tx.slice(0,300):monthTx(S.ym);
@@ -521,7 +521,7 @@ const pad2=n=>String(n).padStart(2,'0');
 function calItems(ym){
   const out=[];
   S.tx.forEach(t=>{const a=S.accounts.find(x=>x.id===t.account_id);if(a&&isCard(a)||t.tx_date.slice(0,7)!==ym)return;out.push({date:t.tx_date,label:t.description,amount:t.amount,type:t.type,scope:t.scope,pend:t.status==='pendente',acc:a?a.name:''})});
-  virtTx(ym).forEach(t=>out.push({date:t.tx_date,label:t.description+' (previsto)',amount:t.amount,type:'saida',scope:t.scope,pend:true,acc:accName(t.account_id)}));
+  virtTx(ym).forEach(t=>out.push({date:t.tx_date,label:t.description+' (previsto)',amount:t.amount,type:t.type,scope:t.scope,pend:true,acc:accName(t.account_id)}));
   S.accounts.filter(a=>isCard(a)&&a.due_day).forEach(a=>{const v=invoice(a,ym);if(v>0)out.push({date:ym+'-'+pad2(a.due_day),label:'Fatura '+a.name,amount:v,type:'saida',scope:a.scope,pend:ym>=ymNow(),card:true,acc:a.name})});
   return out;
 }
@@ -543,24 +543,25 @@ function calBody(){
 }
 function fixasBody(){
   const l=S.bills||[];
-  return `<div style="margin-bottom:12px"><button class="btn sm" data-bnew="1">+ Nova conta fixa</button></div>`+(l.length?`<table class="tbl"><thead><tr><th>Conta fixa</th><th>Dia</th><th>Paga por</th><th>Área</th><th class="n">Valor base</th><th></th></tr></thead><tbody>`+l.map(b=>`<tr><td>${esc(b.name)}${b.active?'':' <span class="tag">pausada</span>'}</td><td>${b.due_day}</td><td class="mut">${esc(accName(b.account_id))}</td><td><span class="tag" style="color:${SC[b.scope].c}">${SC[b.scope].n}</span> ${esc(b.category||'')}</td><td class="n mono neg">${brl(b.base_amount)}</td><td class="n" style="white-space:nowrap"><button class="x" data-bedit="${b.id}" title="Editar">✎</button><button class="x" data-bdel="${b.id}" title="Apagar">×</button></td></tr>`).join('')+`</tbody></table><p class="dim" style="font-size:12px;margin-top:10px">Cada conta fixa aparece todo mês como “previsto”, com o valor base. Quando chegar a fatura de verdade, clique em Pagar e digite o valor real.</p>`:'<div class="emp">Nenhuma conta fixa ainda. Cadastre luz, água, empréstimo… com um valor base.</div>');
+  return `<div style="margin-bottom:12px"><button class="btn sm" data-bnew="1">+ Nova conta fixa</button></div>`+(l.length?`<table class="tbl"><thead><tr><th>Conta fixa</th><th>Dia</th><th>Conta</th><th>Área</th><th class="n">Valor base</th><th></th></tr></thead><tbody>`+l.map(b=>`<tr><td>${esc(b.name)}${b.active?'':' <span class="tag">pausada</span>'}</td><td>${b.due_day}</td><td class="mut">${esc(accName(b.account_id))}</td><td><span class="tag" style="color:${SC[b.scope].c}">${SC[b.scope].n}</span> ${esc(b.category||'')}</td><td class="n mono ${b.type==='entrada'?'pos':'neg'}">${b.type==='entrada'?'+':''}${brl(b.base_amount)}</td><td class="n" style="white-space:nowrap"><button class="x" data-bedit="${b.id}" title="Editar">✎</button><button class="x" data-bdel="${b.id}" title="Apagar">×</button></td></tr>`).join('')+`</tbody></table><p class="dim" style="font-size:12px;margin-top:10px">Cada conta fixa aparece todo mês como “previsto”, com o valor base. Quando chegar a fatura de verdade, clique em Pagar e digite o valor real.</p>`:'<div class="emp">Nenhuma conta fixa ainda. Cadastre luz, água, empréstimo… com um valor base.</div>');
 }
 function billForm(b){
   const banks=S.accounts.filter(a=>!isCard(a));if(!banks.length){alert('Crie uma conta (não cartão) primeiro.');return}
-  const x=b||{},acc=banks.find(a=>a.id===x.account_id)||banks[0],sc0=x.scope||acc.scope;
+  const x=b||{},acc=banks.find(a=>a.id===x.account_id)||banks[0],sc0=x.scope||acc.scope;let btype=x.type||'saida';
   openForm(`<div class="mh"><h4>${b?'Editar conta fixa':'Nova conta fixa'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
-  <label>Nome</label><input id="b_n" placeholder="Ex.: Luz, Água, Empréstimo" value="${esc(x.name||'')}">
+  <div class="seg" id="b_sg"><button type="button" class="s ${x.type==='entrada'?'':'on'}" data-t="saida">Saída (conta a pagar)</button><button type="button" class="e ${x.type==='entrada'?'on':''}" data-t="entrada">Entrada (renda fixa)</button></div>
+  <label>Nome</label><input id="b_n" placeholder="Ex.: Luz, Água, Empréstimo, Aposentadoria" value="${esc(x.name||'')}">
   <div class="row2"><div><label>Valor base (R$)</label><input id="b_v" inputmode="decimal" placeholder="0,00" value="${x.base_amount!=null?String(x.base_amount).replace('.',','):''}"></div><div><label>Vence todo dia</label><input id="b_d" type="number" min="1" max="31" value="${x.due_day||''}"></div></div>
   <div class="row2"><div><label>Paga por</label><select id="b_a">${banks.map(a=>`<option value="${a.id}" ${a.id===acc.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div><div><label>Área</label><select id="b_sc">${optsScope(sc0)}</select></div></div>
   <label>Categoria</label><select id="b_c"></select>
   <label class="chk"><input type="checkbox" id="b_on" ${x.active===false?'':'checked'}> Ativa</label>
   <div class="err" id="b_e"></div><div class="acts"><button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="b_save">Salvar</button></div></div>`);
-  const fill=()=>{const cs=CATS.saida[$('#b_sc').value].slice();if(x.category&&!cs.includes(x.category)&&$('#b_sc').value===x.scope)cs.push(x.category);$('#b_c').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');if(x.category&&$('#b_sc').value===x.scope)$('#b_c').value=x.category};
-  fill();$('#b_sc').onchange=fill;$('#b_a').onchange=()=>{const a=S.accounts.find(y=>y.id===$('#b_a').value);if(a){$('#b_sc').value=a.scope;fill()}};
+  const fill=()=>{const cs=CATS[btype][$('#b_sc').value].slice();if(x.category&&!cs.includes(x.category)&&$('#b_sc').value===x.scope&&btype===(x.type||'saida'))cs.push(x.category);$('#b_c').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');if(x.category&&$('#b_sc').value===x.scope&&btype===(x.type||'saida'))$('#b_c').value=x.category};
+  fill();$('#b_sc').onchange=fill;$('#b_sg').onclick=e=>{const k=e.target.closest('button');if(!k)return;btype=k.dataset.t;[...$('#b_sg').children].forEach(y=>y.classList.toggle('on',y===k));fill()};$('#b_a').onchange=()=>{const a=S.accounts.find(y=>y.id===$('#b_a').value);if(a){$('#b_sc').value=a.scope;fill()}};
   $('#b_save').onclick=async()=>{
     const v=num($('#b_v').value),d=+$('#b_d').value;
     if(!$('#b_n').value.trim()||!(v>=0)||!(d>=1&&d<=31)){$('#b_e').textContent='Preencha nome, valor base e dia (1 a 31).';return}
-    const row={name:$('#b_n').value.trim(),base_amount:v,due_day:d,account_id:$('#b_a').value,scope:$('#b_sc').value,category:$('#b_c').value,active:$('#b_on').checked};
+    const row={name:$('#b_n').value.trim(),base_amount:v,due_day:d,account_id:$('#b_a').value,scope:$('#b_sc').value,category:$('#b_c').value,active:$('#b_on').checked,type:btype};
     try{if(b)await api('/rest/v1/recurring_bills?id=eq.'+b.id,{m:'PATCH',b:row,h:{Prefer:'return=minimal'}});else{row.start_month=ymNow();await api('/rest/v1/recurring_bills',{m:'POST',b:row,h:{Prefer:'return=minimal'}})}closeForm();await refreshAll()}catch(e){$('#b_e').textContent=e.message}
   };
 }
@@ -603,7 +604,7 @@ function lancar(pre,tx){
   const acc0=S.accounts.find(x=>x.id===accId);scope=scope||acc0.scope;
   const x=tx||{},fmt=n=>String(n).replace('.',',');
   let type=x.type||'saida';
-  openForm(`<div class="mh"><h4>${tx?(tx.virtual?'Pagar: '+esc(tx.description):'Editar lançamento'):'Novo lançamento'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
+  openForm(`<div class="mh"><h4>${tx?(tx.virtual?(tx.type==='entrada'?'Receber: ':'Pagar: ')+esc(tx.description):'Editar lançamento'):'Novo lançamento'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
   <div class="seg" id="sg"><button type="button" class="s ${type==='saida'?'on':''}" data-t="saida">Saída</button><button type="button" class="e ${type==='entrada'?'on':''}" data-t="entrada">Entrada</button></div>
   <label>Descrição</label><input id="f_d" placeholder="Ex.: conta de luz" value="${esc(x.description||'')}">
   <div class="row2"><div><label>Valor (R$)</label><input id="f_v" inputmode="decimal" placeholder="0,00" value="${x.amount!=null?fmt(x.amount):''}"></div><div><label>Data</label><input id="f_dt" type="date" value="${x.tx_date||today()}"></div></div>
