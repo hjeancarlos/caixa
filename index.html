@@ -230,6 +230,7 @@ button.cc{transition:transform .15s}button.cc:hover{transform:translateY(-2px)}
 #fm{z-index:70}
 .mbox{background:var(--s1);border:1px solid var(--line2);border-radius:20px;width:100%;max-width:470px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 30px 80px -20px #000}
 .mbox.wide{max-width:920px}
+.mbox.xwide{max-width:1280px}.pgrid .tbl td,.pgrid .tbl th{white-space:nowrap}.pgrid{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
 .mh{display:flex;align-items:center;gap:10px;padding:18px 22px 10px;flex:none}
 .mh h4{font-size:17px;font-weight:600;flex:1}
 .mbody{padding:6px 22px 22px;overflow:auto}
@@ -533,6 +534,7 @@ function drawView(){
   else if(k==='calendario'){title='Calendário';body=calBody()}
   else if(k==='fixas'){title='Contas fixas';body=fixasBody()}
   else if(k==='prospecto'){title='Prospecto: próximos 12 meses';body=prospBody()}
+  $('#mb').classList.toggle('xwide',k==='pagar');
   $('#mb').innerHTML=`<div class="mh"><h4>${esc(title)}</h4>${k==='area'||k==='kpi'||k==='recentes'?'':''}<button class="xb" data-closeview="1" aria-label="Fechar">×</button></div><div class="mbody">${body}</div>`;
 }
 function txTable(list){
