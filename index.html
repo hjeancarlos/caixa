@@ -710,7 +710,7 @@ const optsAcc=sel=>S.accounts.map(a=>`<option value="${a.id}" ${a.id===sel?'sele
 const optsScope=sel=>AREAS.map(a=>`<option value="${a}" ${a===sel?'selected':''}>${SC[a].n}</option>`).join('');
 function lancar(pre,tx){
   if(!S.accounts.length){alert('Crie uma conta primeiro.');return}
-  let accId=S.accounts[0].id,scope=null;
+  let accId=(S.accounts.find(a=>!isCard(a))||S.accounts[0]).id,scope=null;
   if(tx){accId=tx.account_id;scope=tx.scope}
   else if(pre&&pre.startsWith('acc:'))accId=pre.slice(4);else if(pre&&AREAS.includes(pre)){scope=pre;const a=S.accounts.find(x=>x.id===pre);const b=S.accounts.find(x=>x.scope===pre);if(b)accId=b.id}
   const acc0=S.accounts.find(x=>x.id===accId);scope=scope||acc0.scope;
@@ -745,6 +745,7 @@ function lancar(pre,tx){
     const vv=num($('#f_v').value);
     if(!$('#f_d').value.trim()||!(vv>=0)){$('#f_e').textContent='Preencha descrição e valor.';return}
     const acc=S.accounts.find(y=>y.id===$('#f_a').value),dt=$('#f_dt').value||today();
+    if(type==='entrada'&&isCard(acc)&&$('#f_c').value!=='Estorno'){$('#f_e').textContent='Entrada não pode ir para cartão de crédito. Escolha uma conta (ex.: Conta Nubank).';return}
     const im=isCard(acc)&&$('#f_im').value?$('#f_im').value:invMonthFor(acc,dt);
     const row={account_id:acc.id,tx_date:dt,description:$('#f_d').value.trim(),amount:Math.abs(vv),type,scope:$('#f_sc').value,category:$('#f_c').value,source:type==='entrada'&&$('#f_sc').value==='marca'?$('#f_src').value:null,status:$('#f_p').checked?'pendente':'pago',recurring:$('#f_r').checked,invoice_month:im,card_last4:/^\d{4}$/.test($('#f_l4').value.trim())?$('#f_l4').value.trim():null};
     if(tx&&tx.virtual){row.bill_id=tx.bill_id;row.invoice_month=tx.invoice_month}
