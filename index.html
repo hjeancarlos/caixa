@@ -373,7 +373,10 @@ async function load(){
     api('/rest/v1/invoice_payments?select=*').catch(()=>[])]);
   S.accounts=a;S.tx=t;S.vaults=v;S.moves=m;S.bills=bl;S.ipay=ip;
 }
-async function refreshAll(){await load();render();if(S.view)drawView()}
+let lastLoad=Date.now();
+async function refreshAll(){await load();lastLoad=Date.now();render();if(S.view)drawView()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tok&&Date.now()-lastLoad>45000&&!document.querySelector('#fm.on'))refreshAll().catch(()=>{})});
+window.addEventListener('focus',()=>{if(S.tok&&Date.now()-lastLoad>45000&&!document.querySelector('#fm.on'))refreshAll().catch(()=>{})});
 
 /* ---------- cálculos ---------- */
 const virtTx=ym=>{if(ym<ymNow())return[];const[y,m]=ym.split('-').map(Number),last=new Date(y,m,0).getDate();
