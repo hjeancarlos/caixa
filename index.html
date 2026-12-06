@@ -326,6 +326,19 @@ const sum=a=>a.reduce((s,x)=>s+ +x.amount,0);
 const num=v=>{const s=String(v).trim();if(!s)return NaN;return s.includes(',')?parseFloat(s.replace(/\./g,'').replace(',','.')):parseFloat(s)};
 
 /* ---------- api ---------- */
+async function upRc(file){
+  let blob=file,ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'bin';
+  if(file.type.startsWith('image/')){try{const im=await createImageBitmap(file),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));ext='jpg'}catch(e){}}
+  if(blob.size>5242880)throw new Error('Arquivo maior que 5 MB.');
+  const path=(S.accounts[0]&&S.accounts[0].owner_id)+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now())+'.'+ext;
+  const r=await fetch(SB+'/storage/v1/object/comprovantes/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+S.tok,'Content-Type':blob.type||'application/octet-stream'},body:blob});
+  if(!r.ok)throw new Error('Falha ao enviar o comprovante.');return path;
+}
+async function openRc(path){
+  try{const r=await fetch(SB+'/storage/v1/object/sign/comprovantes/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+S.tok,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:120})});const j=await r.json();if(!j.signedURL)throw 0;window.open(SB+'/storage/v1'+j.signedURL,'_blank','noopener')}catch(e){alert('Não consegui abrir o comprovante.')}
+}
+const rcField=(p)=>`<label>Comprovante (opcional)</label><div style="display:flex;gap:8px;align-items:center"><input id="rc_f" type="file" accept="image/*,application/pdf" style="flex:1">${p?`<button type="button" class="btn ghost sm" data-rc="${p}">Ver atual</button>`:''}</div>`;
+const nowHM=iso=>{const d=new Date(iso);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 async function api(path,opt={}){
   const h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(S.tok||KEY),...(opt.h||{})};
   const r=await fetch(SB+path,{method:opt.m||'GET',headers:h,body:opt.b?JSON.stringify(opt.b):undefined});
@@ -520,7 +533,7 @@ function drawView(){
 }
 function txTable(list){
   if(!list.length)return '<div class="emp">Nada lançado.</div>';
-  return `<table class="tbl"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+list.map(t=>`<tr><td>${t.tx_date.slice(8)}/${t.tx_date.slice(5,7)}</td><td>${esc(t.description)} ${t.virtual?'<span class="tag" style="color:var(--gold)">previsto</span>':t.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}${t.recurring?' <span class="tag">fixo</span>':''}</td><td class="mut">${esc(accName(t.account_id))}${t.card_last4?` <span class="tag">•••• ${t.card_last4}</span>`:''}</td><td><span class="tag" style="color:${SC[t.scope].c}">${SC[t.scope].n}</span> ${esc(t.category||'')}</td><td class="n mono ${t.type==='entrada'?'pos':'neg'}">${t.type==='entrada'?'+':'−'}${brl(t.amount)}</td><td class="n" style="white-space:nowrap">${t.virtual?`<button class="btn sm" data-payv="${t.id}">${t.type==='entrada'?'Receber':'Pagar'}</button>`:`<button class="x" data-edtx="${t.id}" aria-label="Editar" title="Editar">✎</button><button class="x" data-del="${t.id}" aria-label="Apagar">×</button>`}</td></tr>`).join('')+'</tbody></table>';
+  return `<table class="tbl"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+list.map(t=>`<tr><td${t.paid_at?` title="Pago em ${nowHM(t.paid_at)}"`:''}>${t.tx_date.slice(8)}/${t.tx_date.slice(5,7)}</td><td>${esc(t.description)} ${t.virtual?'<span class="tag" style="color:var(--gold)">previsto</span>':t.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}${t.recurring?' <span class="tag">fixo</span>':''}</td><td class="mut">${esc(accName(t.account_id))}${t.card_last4?` <span class="tag">•••• ${t.card_last4}</span>`:''}</td><td><span class="tag" style="color:${SC[t.scope].c}">${SC[t.scope].n}</span> ${esc(t.category||'')}</td><td class="n mono ${t.type==='entrada'?'pos':'neg'}">${t.type==='entrada'?'+':'−'}${brl(t.amount)}</td><td class="n" style="white-space:nowrap">${t.receipt_path?`<button class="x" data-rc="${t.receipt_path}" title="Ver comprovante" aria-label="Ver comprovante">📎</button> `:''}${t.virtual?`<button class="btn sm" data-payv="${t.id}">${t.type==='entrada'?'Receber':'Pagar'}</button>`:`<button class="x" data-edtx="${t.id}" aria-label="Editar" title="Editar">✎</button><button class="x" data-del="${t.id}" aria-label="Apagar">×</button>`}</td></tr>`).join('')+'</tbody></table>';
 }
 function listBody(v,all){
   const f=v.f;let l=all?S.tx.slice(0,300):monthTx(S.ym);
@@ -585,7 +598,7 @@ function posForm(id){
 }
 function pagarBody(){
   const l=dueItems();const top='<div style="margin-bottom:12px"><button class="btn ghost sm" data-open="fixas">Contas fixas</button></div>';if(!l.length&&!(S.ipay||[]).length)return top+'<div class="emp">Nada pendente. Marque “ainda pendente” ao lançar uma conta que você ainda vai pagar, e os cartões com vencimento aparecem aqui sozinhos.</div>';
-  const paid=(S.ipay||[]).slice().sort((a,b)=>a.paid_date<b.paid_date?1:-1).slice(0,5).map(p=>`<div class="li"><span>Fatura ${esc(accName(p.account_id))} · ${ymLabel(p.invoice_month)}<small>paga em ${p.paid_date.slice(8)}/${p.paid_date.slice(5,7)}</small></span><span style="display:flex;align-items:center;gap:8px"><span class="mono">${brl(p.amount)}</span><button class="x" data-iundo="${p.id}" title="Desfazer">↺</button></span></div>`).join('');
+  const paid=(S.ipay||[]).slice().sort((a,b)=>a.paid_date<b.paid_date?1:-1).slice(0,5).map(p=>`<div class="li"><span>Fatura ${esc(accName(p.account_id))} · ${ymLabel(p.invoice_month)}<small>paga em ${p.paid_date.slice(8)}/${p.paid_date.slice(5,7)}${p.created_at?' às '+nowHM(p.created_at).split(' às ')[1]:''}</small></span><span style="display:flex;align-items:center;gap:8px">${p.receipt_path?`<button class="x" data-rc="${p.receipt_path}" title="Ver comprovante">📎</button>`:''}<span class="mono">${brl(p.amount)}</span><button class="x" data-iundo="${p.id}" title="Desfazer">↺</button></span></div>`).join('');
   return top+`<table class="tbl"><thead><tr><th>Vence</th><th>Conta</th><th>Área</th><th class="n">Valor</th><th></th></tr></thead><tbody>`+l.map(i=>`<tr><td>${i.date.slice(8)}/${i.date.slice(5,7)} <span class="${dayDiff(i.date)<0?'neg':'dim'}" style="font-size:11.5px">${dueLabel(i.date)}</span></td><td>${esc(i.label)}${i.auto?'<em class="au" title="Débito automático">auto</em>':''}</td><td><span class="tag" style="color:${SC[i.scope].c}">${SC[i.scope].n}</span></td><td class="n mono neg">${brl(i.amount)}</td><td class="n">${i.card?`<button class="btn sm" data-ipay="${i.accId}:${i.ym}">Paguei</button>`:i.virtual?`<button class="btn sm" data-payv="${i.id}">Pagar</button>`:`<button class="btn sm" data-paid="${i.id}">Marcar pago</button>`}</td></tr>`).join('')+'</tbody></table>'+(paid?`<h5 style="margin:18px 0 6px;font-size:13px">Faturas pagas recentemente</h5><div class="list">${paid}</div>`:'');
 }
 const pad2=n=>String(n).padStart(2,'0');
@@ -621,13 +634,14 @@ function invPayForm(accId,ym){
   openForm(`<div class="mh"><h4>Fatura ${esc(a.name)} · ${ymLabel(ym)}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
   <div class="row2"><div><label>Valor pago (R$)</label><input id="ip_v" inputmode="decimal" value="${String(v.toFixed(2)).replace('.',',')}"></div><div><label>Data do pagamento</label><input id="ip_d" type="date" value="${today()}"></div></div>
   <label>Descontar de qual conta? (opcional)</label><select id="ip_a"><option value="">Não descontar de nenhuma</option>${banks.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
-  <p class="dim" style="font-size:12px;margin:8px 0 0">Se escolher uma conta, o saldo dela diminui. O gasto da fatura não é contado de novo nas despesas.</p>
+  ${rcField('')}<p class="dim" style="font-size:12px;margin:8px 0 0">Se escolher uma conta, o saldo dela diminui. O gasto da fatura não é contado de novo nas despesas.</p>
   <div class="err" id="ip_e"></div><div class="acts"><button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="ip_ok">Confirmar pagamento</button></div></div>`);
   $('#ip_ok').onclick=async()=>{const amt=num($('#ip_v').value),dt=$('#ip_d').value||today(),pa=$('#ip_a').value;
     if(!(amt>=0)){$('#ip_e').textContent='Valor inválido.';return}
     try{let txid=null;
       if(pa){const r=await api('/rest/v1/transactions',{m:'POST',b:{account_id:pa,tx_date:dt,description:'Pagamento fatura '+a.name+' ('+ymLabel(ym)+')',amount:amt,type:'saida',scope:a.scope,category:'Pagamento de fatura',status:'pago',recurring:false,invoice_month:dt.slice(0,7)},h:{Prefer:'return=representation'}});txid=r&&r[0]?r[0].id:null}
-      await api('/rest/v1/invoice_payments',{m:'POST',b:{account_id:a.id,invoice_month:ym,amount:amt,paid_date:dt,pay_tx_id:txid},h:{Prefer:'return=minimal'}});
+      const rf=$('#rc_f').files[0],rcp=rf?await upRc(rf):null;
+      await api('/rest/v1/invoice_payments',{m:'POST',b:{account_id:a.id,invoice_month:ym,amount:amt,paid_date:dt,pay_tx_id:txid,receipt_path:rcp},h:{Prefer:'return=minimal'}});
       closeForm();await refreshAll()}catch(e){$('#ip_e').textContent=e.message}};
 }
 function billForm(b){
@@ -700,6 +714,7 @@ function lancar(pre,tx){
   <div id="f_imw"><label>Fatura (mês do vencimento)</label><input id="f_im" type="month" value="${x.invoice_month||''}"></div>
   <label class="chk"><input type="checkbox" id="f_p" ${x.status==='pendente'&&!x.virtual?'checked':''}> Ainda pendente (não foi pago/recebido)</label>
   <label class="chk"><input type="checkbox" id="f_r" ${x.recurring?'checked':''}> Conta fixa (todo mês)</label>
+  ${rcField(x.receipt_path)}${x.paid_at?`<p class="dim" style="font-size:12px;margin:8px 0 0">Pago em ${nowHM(x.paid_at)}</p>`:''}
   <div class="err" id="f_e"></div><div class="acts"><button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="f_ok">Salvar</button></div></div>`);
   let imTouched=!!tx;
   const fill=()=>{const sc=$('#f_sc').value,cs=CATS[type][sc].slice();if(x.category&&!cs.includes(x.category)&&type===x.type)cs.push(x.category);$('#f_c').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');if(x.category&&type===x.type)$('#f_c').value=x.category;$('#f_srcw').style.display=type==='entrada'&&sc==='marca'?'':'none'};
@@ -717,7 +732,9 @@ function lancar(pre,tx){
     const im=isCard(acc)&&$('#f_im').value?$('#f_im').value:invMonthFor(acc,dt);
     const row={account_id:acc.id,tx_date:dt,description:$('#f_d').value.trim(),amount:Math.abs(vv),type,scope:$('#f_sc').value,category:$('#f_c').value,source:type==='entrada'&&$('#f_sc').value==='marca'?$('#f_src').value:null,status:$('#f_p').checked?'pendente':'pago',recurring:$('#f_r').checked,invoice_month:im,card_last4:/^\d{4}$/.test($('#f_l4').value.trim())?$('#f_l4').value.trim():null};
     if(tx&&tx.virtual){row.bill_id=tx.bill_id;row.invoice_month=tx.invoice_month}
-    try{if(tx&&!tx.virtual)await api('/rest/v1/transactions?id=eq.'+tx.id,{m:'PATCH',b:row,h:{Prefer:'return=minimal'}});else await api('/rest/v1/transactions',{m:'POST',b:row,h:{Prefer:'return=minimal'}});closeForm();S.ym=row.invoice_month;await refreshAll()}catch(err){$('#f_e').textContent=err.message}
+    if(row.status==='pago'&&(!tx||tx.virtual||tx.status==='pendente'))row.paid_at=new Date().toISOString();
+    try{const rf=$('#rc_f').files[0];if(rf){$('#f_ok').disabled=true;row.receipt_path=await upRc(rf)}
+      if(tx&&!tx.virtual)await api('/rest/v1/transactions?id=eq.'+tx.id,{m:'PATCH',b:row,h:{Prefer:'return=minimal'}});else await api('/rest/v1/transactions',{m:'POST',b:row,h:{Prefer:'return=minimal'}});closeForm();S.ym=row.invoice_month;await refreshAll()}catch(err){$('#f_ok').disabled=false;$('#f_e').textContent=err.message}
   };
 }
 /* ---------- lançar vários de uma vez ---------- */
@@ -884,7 +901,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if($('#sm').classList.contains('on')){closeSearch();return}$('#fab').classList.remove('open');if($('#fm').classList.contains('on'))closeForm();else if(S.view)closeView()}if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.panel[data-open]')){e.preventDefault();e.target.click()}});
 ['md','fm','sm'].forEach(id=>$('#'+id).addEventListener('mousedown',e=>{if(e.target.id===id){id==='fm'?closeForm():id==='sm'?closeSearch():closeView()}}));
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-open],[data-m],[data-f],[data-del],[data-edit],[data-arch],[data-lancar],[data-newacc],[data-csel],[data-cf],[data-search],[data-ipos],[data-posnew],[data-ipay],[data-iundo],[data-notif],#out,[data-payv],[data-bnew],[data-bedit],[data-bdel],[data-day],[data-bulk],[data-edtx],[data-badd],[data-brow],[data-bparse],#b_ok,[data-sa],[data-st],[data-eye],[data-themet],[data-fab],[data-vnew],[data-vm],[data-vdel],[data-paid],[data-close],[data-closeview],#out,#seed');
+  const t=e.target.closest('[data-open],[data-m],[data-f],[data-del],[data-edit],[data-arch],[data-lancar],[data-newacc],[data-csel],[data-cf],[data-search],[data-rc],[data-ipos],[data-posnew],[data-ipay],[data-iundo],[data-notif],#out,[data-payv],[data-bnew],[data-bedit],[data-bdel],[data-day],[data-bulk],[data-edtx],[data-badd],[data-brow],[data-bparse],#b_ok,[data-sa],[data-st],[data-eye],[data-themet],[data-fab],[data-vnew],[data-vm],[data-vdel],[data-paid],[data-close],[data-closeview],#out,#seed');
   if(!t){$('#fab').classList.remove('open');return}
   try{
   const d=t.dataset;
@@ -920,8 +937,9 @@ document.addEventListener('click',async e=>{
   else if(d.edit)contaForm(S.accounts.find(a=>a.id===d.edit));
   else if(d.arch){if(confirm('Arquivar esta conta? Os lançamentos continuam guardados.')){await api('/rest/v1/accounts?id=eq.'+d.arch,{m:'PATCH',b:{archived:true},h:{Prefer:'return=minimal'}});closeView();await refreshAll()}}
   else if(d.del){if(confirm('Apagar este lançamento?')){await api('/rest/v1/transactions?id=eq.'+d.del,{m:'DELETE',h:{Prefer:'return=minimal'}});await refreshAll()}}
-  else if(d.paid){await api('/rest/v1/transactions?id=eq.'+d.paid,{m:'PATCH',b:{status:'pago'},h:{Prefer:'return=minimal'}});await refreshAll()}
+  else if(d.paid){await api('/rest/v1/transactions?id=eq.'+d.paid,{m:'PATCH',b:{status:'pago',paid_at:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}
   else if(d.vnew)cofreForm();
+  else if(d.rc)openRc(d.rc);
   else if(d.ipos)posForm(d.ipos);
   else if(d.posnew)posForm();
   else if(d.vm){const[id,s]=d.vm.split(':');moveForm(id,+s)}
