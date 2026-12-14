@@ -53,3 +53,8 @@ begin
     execute format('create policy "dono_%1$s" on public.%1$s for all to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()))', t);
   end loop;
 end $$;
+
+-- Permissões (necessárias nesse projeto)
+grant select, insert, update, delete on public.tasks, public.events, public.notes to authenticated;
+revoke all on public.tasks, public.events, public.notes from anon;
+notify pgrst, 'reload schema';
