@@ -1,0 +1,55 @@
+-- Bigo$ · Tarefas, Agenda e Notas
+-- Rode uma vez no SQL Editor do projeto financas-marca_particular.
+
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null,
+  notes text,
+  due_date date,
+  period text check (period in ('manha','tarde','noite')),
+  scope text not null default 'casa' check (scope in ('casa','marca')),
+  project text,
+  done boolean not null default false,
+  done_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.events (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null,
+  ev_date date not null,
+  ev_time text,
+  kind text not null default 'outro' check (kind in ('live','video','casa','pessoal','outro')),
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.notes (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null,
+  body text,
+  tags text[] not null default '{}',
+  pinned boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists tasks_owner_due on public.tasks (owner_id, done, due_date);
+create index if not exists events_owner_date on public.events (owner_id, ev_date);
+create index if not exists notes_owner_upd on public.notes (owner_id, updated_at desc);
+
+alter table public.tasks enable row level security;
+alter table public.events enable row level security;
+alter table public.notes enable row level security;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['tasks','events','notes'] loop
+    execute format('drop policy if exists "dono_%1$s" on public.%1$s', t);
+    execute format('create policy "dono_%1$s" on public.%1$s for all to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()))', t);
+  end loop;
+end $$;
