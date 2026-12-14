@@ -39,6 +39,19 @@ textarea:focus{border-color:var(--ember)}
 .zhoje .li{align-items:center}
 .zsql{background:var(--s2);border:1px dashed var(--line2);border-radius:14px;padding:18px;line-height:1.55}
 .zcalw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+aside{padding-bottom:82px!important}
+#app.sbw{grid-template-columns:208px minmax(0,1fr)}
+.sbw aside{align-items:stretch;padding:16px 12px}
+.sbw .nav{justify-content:flex-start;padding:0 12px;gap:12px}
+.sbw .nav .lb{display:block;white-space:nowrap}
+.sbw .nav[data-tip]:hover::after{display:none}
+.sbw .brand{justify-content:flex-start;padding:2px 6px 16px}.sbw .brand div:last-child{display:block}
+.zpage{grid-row:2/4;display:flex;flex-direction:column;min-height:0;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.zph{display:flex;align-items:baseline;gap:12px;padding:18px 24px 6px;flex:none}
+.zph h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.zpb{padding:8px 24px 24px;overflow:auto;min-height:0;flex:1}
+.zpage.tarefas .zpb,.zpage.notas .zpb{width:100%;max-width:1040px}
+.zpage .cal .dy{aspect-ratio:auto;min-height:74px;justify-content:flex-start;padding-top:8px}
 @media(max-width:760px){.zcalw,.zgrid{grid-template-columns:1fr}}
 `;document.head.appendChild(s)})();
 
@@ -205,21 +218,37 @@ function hojePanel(){
     ...ev.map(e=>`<div class="li"><span><span class="zdot" style="background:${KIND[e.kind][1]}"></span>${esc(e.title)}</span><span class="dim">${esc(e.ev_time||'')}</span></div>`),
     ...tk.map(t=>`<div class="li"><span><span class="zdot" style="background:${t.due_date<td?'var(--neg)':'var(--tx3)'}"></span>${esc(t.title)}</span><span class="dim">${t.period?PER[t.period]:t.due_date<td?'atrasada':''}</span></div>`)].slice(0,4);
   const more=total>4?`<div class="li" style="border:0"><span class="dim">+ ${total-4} no total</span></div>`:'';
-  return `<div class="panel zhoje" data-open="tarefas" tabindex="0" role="button"><div class="ph">${pi('check','#9aa86f')}<b>Hoje</b><span class="pill ${total?'p':'n'}" style="${total?'':'visibility:hidden'}">${total}</span><span class="more">›</span></div><div class="pin"><div class="list">${items.length?items.join('')+more:'<div class="emp" style="margin:6px auto">Dia livre. Nada marcado para hoje.</div>'}${bills.length?`<div class="li" style="border:0" data-open="pagar"><span class="neg">${bills.length} conta${bills.length>1?'s':''} vence${bills.length>1?'m':''} hoje ou atrasada${bills.length>1?'s':''}</span></div>`:''}</div></div></div>`;
+  return `<div class="panel zhoje" data-zpage="tarefas" tabindex="0" role="button"><div class="ph">${pi('check','#9aa86f')}<b>Hoje</b><span class="pill ${total?'p':'n'}" style="${total?'':'visibility:hidden'}">${total}</span><span class="more">›</span></div><div class="pin"><div class="list">${items.length?items.join('')+more:'<div class="emp" style="margin:6px auto">Dia livre. Nada marcado para hoje.</div>'}${bills.length?`<div class="li" style="border:0" data-open="pagar"><span class="neg">${bills.length} conta${bills.length>1?'s':''} vence${bills.length>1?'m':''} hoje ou atrasada${bills.length>1?'s':''}</span></div>`:''}</div></div></div>`;
+}
+
+/* ---------- páginas e menu ---------- */
+function vidaShell(){
+  if(S.sbw===undefined){try{S.sbw=localStorage.getItem('tj_sb')!=='0'}catch(e){S.sbw=true}}
+  if(S.page===undefined)S.page=null;
+  $('#app').classList.toggle('sbw',!!S.sbw);
+}
+function vredraw(){S.page?render():drawView()}
+function vidaPage(k){
+  const sub={tarefas:'O que precisa ser feito, por dia e período',agenda:'Lives, vídeos e compromissos, com as contas a vencer',notas:'Ideias de vídeo, links e referências'}[k];
+  return `<div class="zph"><h2>${VT[k]}</h2><span class="dim">${sub}</span></div><div class="zpb">${vidaBody(k)}</div>`;
 }
 
 /* ---------- cliques ---------- */
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-zadd],[data-zed],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql]');
-  if(!t)return;const d=t.dataset;
+  const t0=e.target.closest('[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql]');
+  if(!t0)return;const t=t0;const d=t.dataset;
+  if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
     if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):noteForm(null)}
     else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.znx){const x=S.tasks.find(y=>y.id===d.znx);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{due_date:zadd((x.due_date&&x.due_date>today())?x.due_date:today(),1)},h:{Prefer:'return=minimal'}});await refreshAll()}}
-    else if(d.zf){S.zf=d.zf;drawView()}
-    else if(d.zday){S.zday=d.zday;S.ym=d.zday.slice(0,7);render();if(S.view&&S.view.key==='agenda')drawView();else openView('agenda')}
-    else if(d.ztag!==undefined){S.ztag=d.ztag;drawView()}
+    else if(d.zf){S.zf=d.zf;vredraw()}
+    else if(d.zday){S.zday=d.zday;S.ym=d.zday.slice(0,7);if(S.page==='agenda')render();else{S.page='agenda';closeView();render()}}
+    else if(d.zpage){S.page=d.zpage;closeView();render()}
+    else if(d.zhome!==undefined){if(S.page){S.page=null;render()}}
+    else if(d.zsb){S.sbw=!S.sbw;try{localStorage.setItem('tj_sb',S.sbw?'1':'0')}catch(e){}render()}
+    else if(d.ztag!==undefined){S.ztag=d.ztag;vredraw()}
     else if(d.zq){const el=$('#zt_d');if(el)el.value=d.zq==='x'?'':zadd(today(),+d.zq)}
     else if(d.zk){document.querySelectorAll('#ze_k .chipb').forEach(b=>b.classList.toggle('on',b===t))}
     else if(d.zsql!==undefined){const r=await fetch('vida.sql');const sql=await r.text();await navigator.clipboard.writeText(sql);t.textContent='SQL copiado ✓'}
