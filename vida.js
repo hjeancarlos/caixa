@@ -2,7 +2,7 @@
    Carregado ANTES do script principal: só define funções. Usa S, api, $, esc, today, openForm, closeForm,
    refreshAll, calItems, alertsList, dueLabel, dayDiff, brl e ymNow do script principal, na hora de rodar. */
 
-const VT={tarefas:'Tarefas',agenda:'Agenda',notas:'Notas e ideias'};
+const VT={tarefas:'Tarefas',agenda:'Agenda',notas:'Notas e ideias',conteudo:'Conteúdo',plano:'Plano 2027'};
 const VK=Object.keys(VT);
 const KIND={live:['Live','#d98e55'],video:['Vídeo','#7fa7c9'],casa:['Casa','#a98bd6'],pessoal:['Pessoal','#9aa86f'],outro:['Outro','#7d8590']};
 const PER={manha:'Manhã',tarde:'Tarde',noite:'Noite'};
@@ -58,13 +58,15 @@ aside{padding-bottom:82px!important}
 /* ---------- dados ---------- */
 async function loadVida(){
   const g=p=>api(p).catch(()=>null);
-  const[t,e,n]=await Promise.all([
+  const[t,e,n,c,b]=await Promise.all([
     g('/rest/v1/tasks?select=*&order=created_at&limit=5000'),
     g('/rest/v1/events?select=*&order=ev_date,ev_time&limit=5000'),
-    g('/rest/v1/notes?select=*&order=pinned.desc,updated_at.desc&limit=2000')]);
-  S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];
+    g('/rest/v1/notes?select=*&order=pinned.desc,updated_at.desc&limit=2000'),
+    g('/rest/v1/content?select=*&order=created_at&limit=2000'),
+    g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200')]);
+  S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];S.content=c||[];S.board=b||[];
 }
-function vidaClear(){S.tasks=[];S.events=[];S.notes=[];S.vidaOk=false}
+function vidaClear(){S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.vidaOk=false}
 async function zsave(table,id,body){
   if(id)await api('/rest/v1/'+table+'?id=eq.'+id,{m:'PATCH',b:body,h:{Prefer:'return=minimal'}});
   else await api('/rest/v1/'+table,{m:'POST',b:body,h:{Prefer:'return=minimal'}});
@@ -87,7 +89,7 @@ function zlabel(iso){
 /* ---------- corpo das telas ---------- */
 function vidaBody(k){
   if(!S.vidaOk)return vidaSetup();
-  return k==='tarefas'?tarefasBody():k==='agenda'?agendaBody():notasBody();
+  return k==='tarefas'?tarefasBody():k==='agenda'?agendaBody():k==='conteudo'?conteudoBody():k==='plano'?planoBody():notasBody();
 }
 function vidaSetup(){
   return `<div class="zsql"><b>Falta criar as tabelas</b><p class="mut" style="margin:8px 0 14px">Tarefas, Agenda e Notas guardam os dados no mesmo Supabase do Bigo$, só que em tabelas novas. Copie o SQL, cole no SQL Editor do projeto e clique em Run. Depois volte aqui e atualize a página.</p><button class="btn" data-zsql="1">Copiar o SQL</button></div>`;
@@ -208,6 +210,93 @@ function noteForm(id){
   if(n)$('#zn_x').onclick=()=>zdelete('notes',id,'Apagar a nota "'+n.title+'"?').catch(err=>{$('#zn_e').textContent=err.message});
 }
 
+
+/* ---------- conteúdo ---------- */
+const CST={ideia:'Ideia',roteiro:'Roteiro',gravando:'Gravando',editando:'Editando',pronto:'Pronto',publicado:'Publicado'};
+const CSK=Object.keys(CST);
+const CKD={video:'Vídeo YouTube',short:'Short / TikTok',live_especial:'Live especial',serie:'Série',widget:'Widget / Overlay',projeto:'Projeto',outro:'Outro'};
+const CPL=['YouTube','Twitch','TikTok','Kick','Instagram','X','Discord'];
+const CPR={alta:'Alta',media:'Média',baixa:'Baixa'};
+function conteudoBody(){
+  const L=S.content||[],f=S.zcf||'andamento';
+  const show=c=>f==='todos'?true:f==='publicado'?c.stage==='publicado':c.stage!=='publicado';
+  const list=L.filter(show);
+  const chip=(k,l,n)=>`<button class="chipb ${f===k?'on':''}" data-zcf="${k}">${l} <span class="dim">${n}</span></button>`;
+  let body='';
+  CSK.forEach(st=>{
+    const it=list.filter(c=>c.stage===st);if(!it.length)return;
+    body+=`<div class="zgh"><b>${CST[st]}</b><span class="dim">${it.length}</span></div>`+it.map(c=>{
+      const i=CSK.indexOf(c.stage),nx=CSK[i+1];
+      return `<div class="zrow"><div class="zt" data-zed="conteudo:${c.id}" style="cursor:pointer">${esc(c.title)}<small>${CKD[c.kind]||''}${c.platforms&&c.platforms.length?' · '+esc(c.platforms.join(', ')):''}${c.priority?' · prioridade '+CPR[c.priority].toLowerCase():''}${c.due_date?' · prazo '+zlabel(c.due_date):''}</small></div>${nx?`<button class="btn sm ghost" data-zadv="${c.id}" title="Avançar para ${CST[nx]}">→ ${CST[nx]}</button>`:''}</div>`}).join('');
+  });
+  if(!body)body=`<div class="emp">${L.length?'Nada nesta aba.':'Nenhum item ainda. Cadastre ideias de vídeo, séries e projetos.'}</div>`;
+  const n=s=>L.filter(c=>c.stage!=='publicado').length;
+  return `<div class="zbar"><div class="chips" style="margin:0">${chip('andamento','Em andamento',L.filter(c=>c.stage!=='publicado').length)}${chip('publicado','Publicados',L.filter(c=>c.stage==='publicado').length)}${chip('todos','Todos',L.length)}</div><button class="btn sm" data-zadd="conteudo">+ Novo item</button></div>${body}`;
+}
+function contentForm(id){
+  const c=id?(S.content||[]).find(x=>x.id===id):null,v=c||{kind:'video',stage:'ideia',platforms:[]};
+  const opt=(o,cur)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${cur===k?'selected':''}>${l}</option>`).join('');
+  openForm(`<div class="mh"><h4>${c?'Editar item':'Novo item de conteúdo'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
+  <label>Nome</label><input id="zc_t" value="${esc(v.title||'')}" placeholder="Ex.: Short da Moira" autofocus>
+  <div class="row2"><div><label>Tipo</label><select id="zc_k">${opt(CKD,v.kind)}</select></div><div><label>Etapa</label><select id="zc_s">${opt(CST,v.stage)}</select></div></div>
+  <div class="row2"><div><label>Prioridade</label><select id="zc_p"><option value="">—</option>${opt(CPR,v.priority)}</select></div><div><label>Prazo</label><input id="zc_d" type="date" value="${v.due_date||''}"></div></div>
+  <label>Plataformas</label><div class="chips" id="zc_pl" style="margin:6px 0 0">${CPL.map(p=>`<button type="button" class="chipb ${(v.platforms||[]).includes(p)?'on':''}" data-zpl="${p}">${p}</button>`).join('')}</div>
+  <label>Link (opcional)</label><input id="zc_l" value="${esc(v.link||'')}" placeholder="https://">
+  <label>Notas</label><textarea id="zc_n" style="min-height:90px">${esc(v.notes||'')}</textarea>
+  <div class="err" id="zc_e"></div><div class="acts">${c?`<button class="btn danger" id="zc_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="zc_ok">Salvar</button></div></div>`);
+  $('#zc_ok').onclick=async()=>{
+    const title=$('#zc_t').value.trim();if(!title){$('#zc_e').textContent='Dê um nome.';return}
+    const platforms=[...document.querySelectorAll('#zc_pl .on')].map(b=>b.dataset.zpl);
+    try{await zsave('content',id,{title,kind:$('#zc_k').value,stage:$('#zc_s').value,priority:$('#zc_p').value||null,due_date:$('#zc_d').value||null,platforms,link:$('#zc_l').value.trim()||null,notes:$('#zc_n').value.trim()||null})}catch(err){$('#zc_e').textContent=err.message}};
+  if(c)$('#zc_x').onclick=()=>zdelete('content',id,'Apagar "'+c.title+'"?').catch(err=>{$('#zc_e').textContent=err.message});
+}
+
+/* ---------- plano 2027 (placar) ---------- */
+const BASE={viewers:3.4,shorts:175};  /* linha de base de dez/2026: 3,4 viewers; shorts 100–250 views (ponto médio) */
+function zmonday(iso){const d=zdate(iso),w=(d.getDay()+6)%7;return zadd(iso,-w)}
+const znum=v=>v===null||v===undefined||v===''?null:Number(v);
+const zfmt=(v,d)=>v===null||v===undefined?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d===undefined?1:d});
+function planoBody(){
+  const B=(S.board||[]).slice().sort((a,b)=>a.week_start<b.week_start?-1:1);
+  const last=B.slice(-12);
+  const avg=k=>{const a=last.map(x=>znum(x[k])).filter(x=>x!==null);return a.length?a.reduce((p,c)=>p+c,0)/a.length:null};
+  const row=(lbl,val,base,dec)=>{
+    const pct=val!==null&&base?((val/base)-1)*100:null,ok=pct!==null&&pct>=20;
+    return `<div class="panel" style="padding:14px 16px"><small class="dim">${lbl}</small><div class="mono" style="font-size:22px;margin:4px 0">${zfmt(val,dec)}</div><div class="dim" style="font-size:12px">base ${zfmt(base,dec)}${pct!==null?` · <span class="${ok?'pos':pct<0?'neg':''}">${pct>=0?'+':''}${zfmt(pct,0)}%</span>${ok?' ✓ meta +20%':''}`:''}</div></div>`};
+  const v=avg('avg_viewers'),sh=avg('short_views');
+  const done=last.length?last.reduce((p,x)=>p+(x.lives_done||0),0):null,goal=last.reduce((p,x)=>p+(x.lives_goal||5),0);
+  const inc=B.length?znum(B[B.length-1].income_brl):null;
+  let ch='';
+  if(B.length){
+    const W=560,H=120,pad=22,vals=B.map(x=>znum(x.avg_viewers)||0),mx=Math.max(BASE.viewers*1.5,...vals,1),bw=Math.max(6,Math.min(36,(W-pad*2)/B.length-6));
+    const y=a=>H-pad-(a/mx)*(H-pad*2);
+    ch=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;display:block;margin:6px 0 4px"><line x1="${pad}" x2="${W-pad}" y1="${y(BASE.viewers)}" y2="${y(BASE.viewers)}" stroke="var(--tx3)" stroke-dasharray="4 4"/><text x="${W-pad}" y="${y(BASE.viewers)-4}" text-anchor="end" font-size="10" fill="var(--tx3)">base ${zfmt(BASE.viewers)}</text>${B.map((x,i)=>{const h=(H-pad)-y(vals[i]),X=pad+i*((W-pad*2)/B.length)+3;return `<rect x="${X}" y="${y(vals[i])}" width="${bw}" height="${Math.max(h,1)}" rx="3" fill="var(--ember)"/><text x="${X+bw/2}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--tx3)">${x.week_start.slice(8)}/${x.week_start.slice(5,7)}</text>`}).join('')}</svg>`;
+  }
+  const tbl=B.length?`<div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Semana</th><th>Viewers médios</th><th>Views dos shorts</th><th>Seguidores novos</th><th>Lives</th><th>Renda (R$)</th><th></th></tr></thead><tbody>${B.slice().reverse().map(x=>`<tr><td>${zlabel(x.week_start)}</td><td class="mono">${zfmt(x.avg_viewers)}</td><td class="mono">${zfmt(x.short_views,0)}</td><td class="mono">${zfmt(x.new_followers,0)}</td><td class="mono">${x.lives_done===null?'—':x.lives_done}/${x.lives_goal}</td><td class="mono">${zfmt(x.income_brl,2)}</td><td><button class="btn sm ghost" data-zed="semana:${x.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="emp">Nenhuma semana registrada. A primeira é na sexta, 08/01/2027, em 15 minutos.</div>`;
+  return `<div class="zbar"><span class="dim">Preencha toda sexta. Compare em 31/03: se pelo menos 2 das 3 primeiras métricas subiram 20% ou mais, siga; se nenhuma subiu, troque uma coisa e meça por mais 8 semanas.</span><button class="btn sm" data-zadd="semana">+ Registrar semana</button></div>
+  <div class="zgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:10px 0 6px">${row('Viewers médios (últ. 12 sem.)',v,BASE.viewers)}${row('Views por short (últ. 12 sem.)',sh,BASE.shorts,0)}${row('Seguidores novos por semana',avg('new_followers'),null,1)}${`<div class="panel" style="padding:14px 16px"><small class="dim">Lives feitas</small><div class="mono" style="font-size:22px;margin:4px 0">${done===null?'—':done+' de '+goal}</div><div class="dim" style="font-size:12px">renda última semana: R$ ${zfmt(inc,2)}</div></div>`}</div>
+  <h5 style="margin:14px 0 2px;font-size:13px">Viewers médios por semana</h5>${ch}${tbl}`;
+}
+function boardForm(id){
+  const b=id?(S.board||[]).find(x=>x.id===id):null,v=b||{week_start:zmonday(today()),lives_goal:5};
+  const nf=(i,l,val,ph)=>`<div><label>${l}</label><input id="${i}" type="number" step="any" inputmode="decimal" value="${val===null||val===undefined?'':val}" placeholder="${ph||''}"></div>`;
+  openForm(`<div class="mh"><h4>${b?'Editar semana':'Registrar semana'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
+  <label>Semana que começa na segunda</label><input id="zb_w" type="date" value="${v.week_start}">
+  <div class="row2">${nf('zb_v','Viewers médios na Twitch',v.avg_viewers,'Ex.: 3,4')}${nf('zb_s','Views por short (média)',v.short_views,'Ex.: 150')}</div>
+  <div class="row2">${nf('zb_f','Seguidores novos na semana',v.new_followers)}${nf('zb_i','Renda da semana (R$)',v.income_brl)}</div>
+  <div class="row2">${nf('zb_l','Lives feitas',v.lives_done,'0 a 5')}${nf('zb_g','Meta de lives',v.lives_goal)}</div>
+  <label>Observação (opcional)</label><textarea id="zb_n" style="min-height:64px">${esc(v.notes||'')}</textarea>
+  <div class="err" id="zb_e"></div><div class="acts">${b?`<button class="btn danger" id="zb_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="zb_ok">Salvar</button></div></div>`);
+  const nv=i=>{const x=$(i).value.trim();return x===''?null:Number(x.replace(',','.'))};
+  $('#zb_ok').onclick=async()=>{
+    const w=$('#zb_w').value;if(!w){$('#zb_e').textContent='Escolha a semana.';return}
+    const body={week_start:zmonday(w),avg_viewers:nv('#zb_v'),short_views:nv('#zb_s'),new_followers:nv('#zb_f'),income_brl:nv('#zb_i'),lives_done:nv('#zb_l'),lives_goal:nv('#zb_g')||5,notes:$('#zb_n').value.trim()||null};
+    try{
+      if(!id&&(S.board||[]).some(x=>x.week_start===body.week_start)){$('#zb_e').textContent='Essa semana já foi registrada. Edite a linha dela.';return}
+      await zsave('scoreboard',id,body)}catch(err){$('#zb_e').textContent=err.message}};
+  if(b)$('#zb_x').onclick=()=>zdelete('scoreboard',id,'Apagar a semana de '+b.week_start+'?').catch(err=>{$('#zb_e').textContent=err.message});
+}
+
 /* ---------- painel "Hoje" na visão geral ---------- */
 function hojePanel(){
   if(!S.vidaOk)return'';
@@ -229,20 +318,23 @@ function vidaShell(){
 }
 function vredraw(){S.page?render():drawView()}
 function vidaPage(k){
-  const sub={tarefas:'O que precisa ser feito, por dia e período',agenda:'Lives, vídeos e compromissos, com as contas a vencer',notas:'Ideias de vídeo, links e referências'}[k];
+  const sub={tarefas:'O que precisa ser feito, por dia e período',agenda:'Lives, vídeos e compromissos, com as contas a vencer',notas:'Ideias de vídeo, links e referências',conteudo:'Do roteiro à publicação, um item por vídeo, série ou projeto',plano:'Placar semanal e regra de decisão de 31/03'}[k];
   return `<div class="zph"><h2>${VT[k]}</h2><span class="dim">${sub}</span></div><div class="zpb">${vidaBody(k)}</div>`;
 }
 
 /* ---------- cliques ---------- */
 document.addEventListener('click',async e=>{
-  const t0=e.target.closest('[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql]');
+  const t0=e.target.closest('[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zcf],[data-zadv],[data-zpl]');
   if(!t0)return;const t=t0;const d=t.dataset;
   if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
-    if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):noteForm(null)}
-    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):noteForm(id)}
+    if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):k==='conteudo'?contentForm(null):k==='semana'?boardForm(null):noteForm(null)}
+    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='semana'?boardForm(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.znx){const x=S.tasks.find(y=>y.id===d.znx);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{due_date:zadd((x.due_date&&x.due_date>today())?x.due_date:today(),1)},h:{Prefer:'return=minimal'}});await refreshAll()}}
+    else if(d.zcf){S.zcf=d.zcf;vredraw()}
+    else if(d.zadv){const x=(S.content||[]).find(y=>y.id===d.zadv);if(x){const nx=CSK[CSK.indexOf(x.stage)+1];if(nx){await api('/rest/v1/content?id=eq.'+x.id,{m:'PATCH',b:{stage:nx},h:{Prefer:'return=minimal'}});await refreshAll()}}}
+    else if(d.zpl){t.classList.toggle('on')}
     else if(d.zf){S.zf=d.zf;vredraw()}
     else if(d.zday){S.zday=d.zday;S.ym=d.zday.slice(0,7);if(S.page==='agenda')render();else{S.page='agenda';closeView();render()}}
     else if(d.zpage){S.page=d.zpage;closeView();render()}

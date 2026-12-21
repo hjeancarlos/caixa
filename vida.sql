@@ -58,3 +58,38 @@ end $$;
 grant select, insert, update, delete on public.tasks, public.events, public.notes to authenticated;
 revoke all on public.tasks, public.events, public.notes from anon;
 notify pgrst, 'reload schema';
+
+-- Conteúdo (pipeline) e Placar semanal do Plano 2027
+create table if not exists public.content (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null,
+  kind text not null default 'outro' check (kind in ('video','short','live_especial','serie','widget','projeto','outro')),
+  stage text not null default 'ideia' check (stage in ('ideia','roteiro','gravando','editando','pronto','publicado')),
+  platforms text[] not null default '{}',
+  priority text check (priority in ('alta','media','baixa')),
+  due_date date, link text, notes text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.scoreboard (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  week_start date not null,
+  avg_viewers numeric, short_views numeric, new_followers integer, lives_done integer,
+  lives_goal integer not null default 5, income_brl numeric, notes text,
+  created_at timestamptz not null default now(),
+  unique (owner_id, week_start)
+);
+alter table public.content enable row level security;
+alter table public.scoreboard enable row level security;
+do $$
+declare t text;
+begin
+  foreach t in array array['content','scoreboard'] loop
+    execute format('drop policy if exists "dono_%1$s" on public.%1$s', t);
+    execute format('create policy "dono_%1$s" on public.%1$s for all to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()))', t);
+  end loop;
+end $$;
+grant select, insert, update, delete on public.content, public.scoreboard to authenticated;
+revoke all on public.content, public.scoreboard from anon;
+notify pgrst, 'reload schema';
