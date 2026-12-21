@@ -52,6 +52,30 @@ aside{padding-bottom:82px!important}
 .zpb{padding:8px 24px 24px;overflow:auto;min-height:0;flex:1}
 .zpage.tarefas .zpb,.zpage.notas .zpb{width:100%;max-width:1040px}
 .zpage .cal .dy{aspect-ratio:auto;min-height:74px;justify-content:flex-start;padding-top:8px}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.seg button{padding:6px 14px;border-radius:8px;font-size:13px;color:var(--tx2)}
+.seg button.on{background:var(--s3);color:var(--tx);font-weight:600}
+.zwk{display:grid;grid-template-columns:repeat(7,minmax(158px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px;align-items:start}
+.zcol{background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:10px 8px 12px;min-width:0}
+.zcol.td{border-color:var(--ember);box-shadow:0 0 0 1px var(--ember) inset}
+.zcol.we{background:color-mix(in srgb,var(--s2) 82%,var(--ember) 18%)}
+.zch{display:flex;justify-content:space-between;align-items:center;padding:0 4px 4px}
+.zch b{font-size:13.5px}.zch small{color:var(--tx3);font-size:12px;margin-left:3px}
+.zn{font-style:normal;font-size:11px;background:var(--s3);color:var(--tx2);border-radius:20px;padding:1px 7px;margin-left:4px}
+.zsec{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3);margin:10px 4px 4px}
+.zdrop{min-height:38px;border-radius:10px;display:flex;flex-direction:column;gap:6px;padding:2px;transition:background .12s}
+.zdrop:empty::before{content:'Arraste para cá';font-size:11px;color:var(--tx3);opacity:.45;text-align:center;padding:9px 0}
+.zdrop.ov{background:color-mix(in srgb,var(--ember) 16%,transparent);outline:1.5px dashed var(--ember)}
+.zcd{background:var(--s1);border:1px solid var(--line);border-left:3px solid var(--c,var(--line2));border-radius:10px;padding:7px 9px;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative}
+.zcd:hover{border-color:var(--line2);border-left-color:var(--c)}
+.zcd[draggable=true]{cursor:grab}.zcd.drag{opacity:.4}
+.zcd b{font-size:12.5px;font-weight:600;line-height:1.3}
+.zcd small{font-size:11px;color:var(--tx3);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.zcd .tm{font-size:11px;color:var(--c);font-weight:600}
+.zcd.tk{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:3px 8px}
+.zcd.tk .zck{width:17px;height:17px;border-radius:5px;font-size:11px;margin-top:1px}
+.zcd.tk b{flex:1;min-width:0}.zcd.tk small{flex-basis:100%;padding-left:25px}
+.zcd.tk.dn{opacity:.55}.zcd.tk.dn b{text-decoration:line-through}.zcd.tk.dn .zck{background:var(--pos);border-color:var(--pos);color:#15171a}
 @media(max-width:760px){.zcalw,.zgrid{grid-template-columns:1fr}}
 `;document.head.appendChild(s)})();
 
@@ -140,7 +164,7 @@ function taskForm(id,pre){
 }
 
 /* agenda */
-function agendaBody(){
+function agendaMonth(){
   const ym=S.ym,[Y,M]=ym.split('-').map(Number),first=new Date(Y,M-1,1).getDay(),n=new Date(Y,M,0).getDate(),td=today();
   const sel=S.zday&&S.zday.slice(0,7)===ym?S.zday:(td.slice(0,7)===ym?td:ym+'-01');
   const evBy={},fin={},tk={};
@@ -160,10 +184,39 @@ function agendaBody(){
     +(tk[sel]||[]).map(t=>`<div class="zev ro"><span class="hm">tarefa</span><span class="zdot" style="background:var(--tx3)"></span><span class="zt" style="font-size:13.5px">${esc(t.title)}${t.period?`<small>${PER[t.period]}</small>`:''}</span></div>`).join('')
     +(fin[sel]||[]).map(i=>`<div class="zev ro"><span class="hm">conta</span><span class="zdot" style="background:var(--neg)"></span><span class="zt" style="font-size:13.5px">${esc(i.label)}<small>${esc(i.acc||'')}</small></span><span class="mono neg">${brl(i.amount)}</span></div>`).join('');
   const up=S.events.filter(e=>e.ev_date>td&&e.ev_date<=zadd(td,14)).slice(0,5);
-  return `<div class="zbar"><div class="mon" style="width:max-content"><button data-m="-1">‹</button><span>${ymLabel(ym)}</span><button data-m="1">›</button></div><button class="btn sm" data-zadd="evento:${sel}">+ Compromisso</button></div>
-  <div class="zcalw"><div><div class="cal">${g}</div><div class="cleg">${Object.values(KIND).map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('')}<span><i style="background:var(--neg)"></i>conta a vencer</span><span><i style="background:var(--tx3)"></i>tarefa</span></div></div>
+  return agTop('mes',sel,`<div class="mon" style="width:max-content"><button data-m="-1">‹</button><span>${ymLabel(ym)}</span><button data-m="1">›</button></div>`)+`<div class="zcalw"><div><div class="cal">${g}</div><div class="cleg">${Object.values(KIND).map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('')}<span><i style="background:var(--neg)"></i>conta a vencer</span><span><i style="background:var(--tx3)"></i>tarefa</span></div></div>
   <div><h5 style="margin:0 0 6px;font-size:13px">${zlabel(sel)} · ${sel.slice(8)}/${sel.slice(5,7)}</h5>${rows||'<div class="emp">Nada neste dia.</div>'}
   ${up.length?`<h5 style="margin:18px 0 6px;font-size:13px">Próximos 14 dias</h5>`+up.map(e=>`<div class="zev" data-zday="${e.ev_date}"><span class="hm">${e.ev_date.slice(8)}/${e.ev_date.slice(5,7)}</span><span class="zdot" style="background:${KIND[e.kind][1]}"></span><span class="zt" style="font-size:13px">${esc(e.title)}</span></div>`).join(''):''}</div></div>`;
+}
+/* agenda: visão semanal (padrão) e calendário do mês */
+const MES3=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const WDL=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+function agTop(mode,sel,mid){
+  return `<div class="zbar"><div class="seg"><button class="${mode==='sem'?'on':''}" data-zvw="sem">Semana</button><button class="${mode==='mes'?'on':''}" data-zvw="mes">Calendário</button></div>${mid}<button class="btn sm" data-zadd="evento:${sel}">+ Compromisso</button></div>`;
+}
+function perOf(t){return !t?'any':t<'12:00'?'manha':t<'18:00'?'tarde':'noite'}
+function agendaBody(){return (S.zview||'sem')==='mes'?agendaMonth():agendaWeek()}
+function agendaWeek(){
+  const td=today();
+  if(!S.zwk||S.zwkYm!==S.ym){let m=zmonday(S.ym===td.slice(0,7)?td:S.ym+'-01');if(S.ym!==td.slice(0,7)&&m.slice(0,7)<S.ym)m=zadd(m,7);S.zwk=m;S.zwkYm=S.ym}
+  const mo=S.zwk,days=[0,1,2,3,4,5,6].map(i=>zadd(mo,i)),last=days[6];
+  const lbl=(a,b)=>{const A=zdate(a),B=zdate(b);return A.getMonth()===B.getMonth()?A.getDate()+' a '+B.getDate()+' de '+MES3[B.getMonth()]:A.getDate()+' de '+MES3[A.getMonth()]+' a '+B.getDate()+' de '+MES3[B.getMonth()]};
+  const fin={};
+  calItems(mo.slice(0,7)).concat(last.slice(0,7)!==mo.slice(0,7)?calItems(last.slice(0,7)):[]).forEach(i=>{if(i.type==='saida'&&i.pend&&i.date>=mo&&i.date<=last)(fin[i.date]=fin[i.date]||[]).push(i)});
+  const cols=days.map(d=>{
+    const ev=S.events.filter(e=>e.ev_date===d).sort((a,b)=>(a.ev_time||'')<(b.ev_time||'')?-1:1);
+    const tk=S.tasks.filter(t=>t.due_date===d);
+    const by={any:[],manha:[],tarde:[],noite:[]};
+    ev.forEach(e=>by[perOf(e.ev_time)].push(`<div class="zcd" draggable="true" data-zdrag="evento:${e.id}" data-zed="evento:${e.id}" style="--c:${KIND[e.kind][1]}">${e.ev_time?`<span class="tm">${esc(e.ev_time)}</span>`:''}<b>${esc(e.title)}</b>${e.notes?`<small>${esc(e.notes)}</small>`:''}</div>`));
+    tk.forEach(t=>by[t.period||'any'].push(`<div class="zcd tk ${t.done?'dn':''}" draggable="true" data-zdrag="tarefa:${t.id}" data-zed="tarefa:${t.id}" style="--c:var(--tx3)"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><b>${esc(t.title)}</b>${t.project?`<small>${esc(t.project)}</small>`:''}</div>`));
+    (fin[d]||[]).forEach(i=>by.any.push(`<div class="zcd" style="--c:var(--neg)"><span class="tm">conta a vencer</span><b>${esc(i.label)}</b><small class="mono neg">${brl(i.amount)}</small></div>`));
+    const n=ev.length+tk.filter(t=>!t.done).length+(fin[d]||[]).length;
+    const sec=(k,l)=>`<div class="zsec">${l}</div><div class="zdrop" data-zdrop="${d}|${k}">${by[k].join('')}</div>`;
+    const dt=zdate(d);
+    return `<div class="zcol ${d===td?'td':''} ${dt.getDay()===0||dt.getDay()===6?'we':''}"><div class="zch"><span><b>${WDL[dt.getDay()]}</b> <small>${d.slice(8)}/${d.slice(5,7)}</small>${n?` <i class="zn">${n}</i>`:''}</span><button class="x" data-zadd="evento:${d}" title="Novo compromisso neste dia">+</button></div>${by.any.length?`<div class="zsec">Qualquer hora</div><div class="zdrop" data-zdrop="${d}|any">${by.any.join('')}</div>`:''}${sec('manha','Manhã')}${sec('tarde','Tarde')}${sec('noite','Noite')}</div>`;
+  }).join('');
+  const mid=`<div class="mon" style="width:max-content"><button data-zwk="-7">‹</button><span style="min-width:150px;text-align:center">${lbl(mo,last)}</span><button data-zwk="7">›</button></div><button class="chipb" data-zwk="hoje">Hoje</button>`;
+  return agTop('sem',days.includes(td)?td:mo,mid)+`<div class="zwk">${cols}</div><div class="cleg" style="margin-top:12px">${Object.values(KIND).map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('')}<span><i style="background:var(--neg)"></i>conta a vencer</span><span><i style="background:var(--tx3)"></i>tarefa</span><span class="dim">Arraste um cartão para outro dia para remarcar</span></div>`;
 }
 function eventForm(id,date){
   const e=id?S.events.find(x=>x.id===id):null,v=e||{ev_date:date||today(),kind:'live'};
@@ -324,7 +377,7 @@ function vidaPage(k){
 
 /* ---------- cliques ---------- */
 document.addEventListener('click',async e=>{
-  const t0=e.target.closest('[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zcf],[data-zadv],[data-zpl]');
+  const t0=e.target.closest('[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zcf],[data-zadv],[data-zpl],[data-zvw],[data-zwk]');
   if(!t0)return;const t=t0;const d=t.dataset;
   if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
@@ -332,11 +385,13 @@ document.addEventListener('click',async e=>{
     else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='semana'?boardForm(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.znx){const x=S.tasks.find(y=>y.id===d.znx);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{due_date:zadd((x.due_date&&x.due_date>today())?x.due_date:today(),1)},h:{Prefer:'return=minimal'}});await refreshAll()}}
+    else if(d.zvw){S.zview=d.zvw;vredraw()}
+    else if(d.zwk){const td=today();S.zwk=d.zwk==='hoje'?zmonday(td):zadd(S.zwk||zmonday(td),+d.zwk);S.ym=S.zwk.slice(0,7);S.zwkYm=S.ym;vredraw()}
     else if(d.zcf){S.zcf=d.zcf;vredraw()}
     else if(d.zadv){const x=(S.content||[]).find(y=>y.id===d.zadv);if(x){const nx=CSK[CSK.indexOf(x.stage)+1];if(nx){await api('/rest/v1/content?id=eq.'+x.id,{m:'PATCH',b:{stage:nx},h:{Prefer:'return=minimal'}});await refreshAll()}}}
     else if(d.zpl){t.classList.toggle('on')}
     else if(d.zf){S.zf=d.zf;vredraw()}
-    else if(d.zday){S.zday=d.zday;S.ym=d.zday.slice(0,7);if(S.page==='agenda')render();else{S.page='agenda';closeView();render()}}
+    else if(d.zday){S.zday=d.zday;S.ym=d.zday.slice(0,7);S.zwk=zmonday(d.zday);S.zwkYm=S.ym;if(S.page==='agenda')render();else{S.page='agenda';closeView();render()}}
     else if(d.zpage){S.page=d.zpage;closeView();render()}
     else if(d.zhome!==undefined){if(S.page){S.page=null;render()}}
     else if(d.zsb){S.sbw=!S.sbw;try{localStorage.setItem('tj_sb',S.sbw?'1':'0')}catch(e){}render()}
@@ -348,4 +403,17 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='zq'){S.zq=e.target.value;const el=$('#zlist');if(el)el.innerHTML=notesGrid()}
+});
+
+/* arrastar cartões da semana para outro dia/período */
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-zdrag]');if(!c)return;e.dataTransfer.setData('text/plain',c.dataset.zdrag);e.dataTransfer.effectAllowed='move';c.classList.add('drag')});
+document.addEventListener('dragend',e=>{document.querySelectorAll('.zcd.drag,.zdrop.ov').forEach(x=>x.classList.remove('drag','ov'))});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('[data-zdrop]');if(!z)return;e.preventDefault();document.querySelectorAll('.zdrop.ov').forEach(x=>x!==z&&x.classList.remove('ov'));z.classList.add('ov')});
+document.addEventListener('drop',async e=>{
+  const z=e.target.closest&&e.target.closest('[data-zdrop]');if(!z)return;e.preventDefault();z.classList.remove('ov');
+  const[k,id]=(e.dataTransfer.getData('text/plain')||':').split(':'),[date,per]=z.dataset.zdrop.split('|');
+  try{
+    if(k==='evento'){const x=S.events.find(y=>y.id===id);if(x&&x.ev_date!==date){await api('/rest/v1/events?id=eq.'+id,{m:'PATCH',b:{ev_date:date},h:{Prefer:'return=minimal'}});await refreshAll()}}
+    else if(k==='tarefa'){const x=S.tasks.find(y=>y.id===id),p=per==='any'?null:per;if(x&&(x.due_date!==date||(x.period||null)!==p)){await api('/rest/v1/tasks?id=eq.'+id,{m:'PATCH',b:{due_date:date,period:p},h:{Prefer:'return=minimal'}});await refreshAll()}}
+  }catch(err){alert(err.message)}
 });
