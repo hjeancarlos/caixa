@@ -470,9 +470,9 @@ function meuDia(){
   const feitas=ok?S.tasks.filter(t=>t.done&&t.done_at&&new Date(t.done_at).toDateString()===new Date().toDateString()):[];
   const od=tk.filter(t=>t.due_date<td).length,pl=(n,a,b)=>n+' '+(n===1?a:b);
   const resumo=[late.length?'<b class="neg">'+pl(late.length,'conta atrasada','contas atrasadas')+'</b>':pay.length?pl(pay.length,'conta nos próximos 7 dias','contas nos próximos 7 dias'):'nenhuma conta por perto',tk.length?pl(tk.length,'tarefa','tarefas'):'nenhuma tarefa',ev.length?pl(ev.length,'compromisso','compromissos'):'agenda livre'];
-  // BigoFlix: a faixa só aparece quando a sessão está a 6 dias ou menos
-  const fxd=ok?flixDatas().find(x=>dayDiff(x)<=6):null,fxm=fxd?filmeDe(fxd):null,fxe=fxd?S.events.find(e=>e.ev_date===fxd&&/bigoflix/i.test(e.title)):null;
-  const flix=fxd?`<section class="md-fx">${fxm&&fxm.poster?`<img src="${TIMG}w92${esc(fxm.poster)}" alt="">`:''}<div class="md-fxk"><b>BIGOFLIX</b><small>${dayDiff(fxd)===0?'É hoje':dayDiff(fxd)===1?'É amanhã':'Faltam '+dayDiff(fxd)+' dias'}</small></div><div class="md-fxt" ${fxm?`data-zed="filme:${fxm.id}"`:''}><b>${fxm?esc(fxm.title):'Ainda sem filme'}</b><small>${[WDL[zdate(fxd).getDay()]+', '+fdm(fxd),fxe&&fxe.ev_time,fxm&&fxm.year,fxm&&fxm.streaming].filter(Boolean).map(esc).join(' · ')}</small></div>${fxm?'':`<button class="btn sm" data-zsort="${fxd}">🎲 Sortear da fila</button>`}<button class="btn sm ghost" data-zpage="filmes">Abrir BigoFlix</button></section>`:'';
+  // BigoFlix: cartaz da próxima sessão no canto do banner; ganha destaque na semana dela
+  const fxd=ok?flixDatas()[0]:null,fxm=fxd?filmeDe(fxd):null,fxn=fxd?dayDiff(fxd):0;
+  const flix=fxd?`<section class="md-cz ${fxn<=6?'sem':''}" data-zpage="filmes" style="${fxm&&fxm.poster?`background:linear-gradient(180deg,#0000 35%,#0d0e10e6 68%,#0d0e10fa),url('${TIMG}w342${esc(fxm.poster)}') center/cover`:''}"><small>BIGOFLIX</small><b>${fxm?esc(fxm.title):'Sem filme'}</b><span>${fdm(fxd)} · ${fxn===0?'é hoje':fxn===1?'amanhã':'em '+fxn+' dias'}</span>${fxm?'':`<button class="btn sm" data-zsort="${fxd}">🎲 Sortear</button>`}</section>`:'';
   const card=(tit,sub,body,go,cls)=>`<section class="panel md-c ${cls||''}"><div class="md-h"><b ${go||''}>${tit}${go?' ›':''}</b><span>${sub}</span></div><div class="md-l">${body}</div></section>`;
   const vazio=t=>`<div class="emp">${t}</div>`;
   const rows=pay.map(i=>`<div class="md-r"><i style="background:var(--${dayDiff(i.date)<0?'neg':'gold'})"></i><span>${esc(i.label)}<small class="${dayDiff(i.date)<0?'neg':''}">${i.date.slice(8)}/${i.date.slice(5,7)} · ${dueLabel(i.date)}${i.auto?' · débito automático':''}</small></span><b class="mono">${brl(i.amount)}</b><button class="zck" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="Dar baixa" aria-label="Dar baixa">✓</button></div>`).join('');
@@ -493,7 +493,7 @@ function meuDia(){
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(v.d)?' · '+esc(filmeDe(v.d).title):''}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
   const m=agg(ymNow()),pc=m.e+m.s>0?Math.max(0,m.e)/(Math.max(0,m.e)+Math.max(0,m.s))*100:0;
   const dinheiro=card('Dinheiro do mês',MESES[d.getMonth()],`<div class="md-big mono ${m.c>=0?'pos':'neg'}">${brl(m.c)}</div><div class="md-r"><span>Entrou</span><b class="mono pos">${brl(m.e)}</b></div><div class="md-r"><span>Saiu</span><b class="mono neg">${brl(m.s)}</b></div><div class="md-bar"><i style="width:${S.hide?0:pc}%"></i></div>`,'data-zpage="fin"');
-  return `<div class="md ${flix?'com-fx':''}"><header class="md-b">${CENA}<div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p><div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div></header>${flix}${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}</div>`;
+  return `<div class="md"><header class="md-b">${CENA}<div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p><div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
 .md{grid-row:2/4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(230px,1.15fr) minmax(200px,1fr);gap:12px;min-height:0;overflow:auto}
@@ -503,11 +503,9 @@ function meuDia(){
 .md-b small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#a3aab3}
 .md-b h1{font-size:34px;font-weight:600;letter-spacing:-.02em;margin:4px 0}.md-b h1 em{font-style:normal;color:#d98e55}
 .md-b .neg{color:#e59485}
- .md.com-fx{grid-template-rows:clamp(150px,19vh,230px) auto minmax(200px,1.15fr) minmax(200px,1fr)}
-.md-fx{grid-column:1/-1;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 18px;border-radius:var(--r);border:1px solid #d9806f66;background:linear-gradient(100deg,#8f3b3b55,var(--s1) 65%)}
-.md-fx img{width:44px;height:66px;object-fit:cover;border-radius:6px}
-.md-fxk b{display:block;font-size:15px;letter-spacing:.14em;color:#d98e55}.md-fxk small{font-size:12px;color:var(--tx3)}
-.md-fxt{flex:1;min-width:180px;border-left:1px dashed var(--line2);padding-left:18px}.md-fxt[data-zed]{cursor:pointer}.md-fxt b{display:block;font-size:19px}.md-fxt small{font-size:12px;color:var(--tx3)}
+ .md-b>.md-cz{position:absolute;right:14px;top:10px;bottom:10px;aspect-ratio:2/3;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;border-radius:12px;border:1px solid #ffffff2e;background:linear-gradient(160deg,#8f3b3b,#15171a 85%);cursor:pointer;overflow:hidden}
+.md-b>.md-cz.sem{border:2px solid #d98e55;box-shadow:0 0 22px #d98e5566}
+.md-cz small{margin-bottom:auto;font-size:10px;font-weight:700;color:#f0b27f;text-shadow:0 1px 3px #000}.md-cz b{font-size:14px;line-height:1.15}.md-cz span{font-size:11px;color:#c9ced4}.md-cz .btn{margin-top:4px;padding:5px 6px;font-size:11px}
 .md-q{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .md-q button{border:1px dashed #ffffff44;background:#101215aa;border-radius:99px;padding:8px 16px;font-size:13px}
 .md-q button:hover{border-color:#d98e55}
