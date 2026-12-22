@@ -516,6 +516,17 @@ function cofrinho(){
   const frase=!f?'Tudo conquistado. O canal se pagou!':C.pago<=0?'O cofrinho está esperando a primeira moeda.':p<.5?'Cada moeda conta. Já começou!':'Falta pouquinho, bora!';
   return `<div class="cof">${pote}<div class="cof-t">${f?`<small>Próxima conquista</small><b>${nome(f)}</b><span>faltam ${brl(f.total-f.pg)}</span>`:''}<p>${frase}</p><div class="cof-s">${C.itens.map((i,k)=>`<u class="${i.ok?'ok':k===C.atual?'on':''}" title="${nome(i)}">${i.ok?'✓':'★'}</u>`).join('')}</div></div></div>`;
 }
+/* clima do mês: o mesmo saldo das Finanças, sem cara de cobrança */
+function clima(m){
+  const dif=m.e-m.s,sol='<circle cx="42" cy="36" r="17" fill="#cfae78"/><g stroke="#cfae78" stroke-width="3.5" stroke-linecap="round"><path d="M42 7v7M42 58v7M13 36h7M64 36h7M22 16l5 5M57 51l5 5M62 16l-5 5M27 51l-5 5"/></g>',
+    nuvem=c=>`<path d="M26 66a14 14 0 010-28 20 20 0 0138-4 16 16 0 013 32z" fill="${c}"/>`;
+  const t=!m.e&&!m.s?['Céu limpo','Ainda sem movimento neste mês.',sol]
+    :dif>=0?['Mês de sol','Sobrou um pouco. Aproveita!',sol]
+    :-dif<=m.s*.1?['Sol entre nuvens','Passou só um pouquinho. Dá pra ajeitar.','<g transform="translate(8 -10)">'+sol+'</g>'+nuvem('#9aa3b5')]
+    :['Dia de chuva','Mês mais puxado. Um passo de cada vez.',nuvem('#7d879b')+'<path d="M30 71l-3 8M44 71l-3 8M58 71l-3 8" stroke="#7fa7c9" stroke-width="3.5" stroke-linecap="round"/>'];
+  return `<div class="cl"><div class="cl-t"><svg viewBox="0 0 84 84" aria-hidden="true">${t[2]}</svg><div><b>${t[0]}</b><p>${t[1]}</p></div></div>
+  <div class="cl-v"><div><small>Entrou</small><b class="mono">${brl(m.e)}</b></div><div><small>Foi usado</small><b class="mono">${brl(m.s)}</b></div><div><small>${dif>=0?'Sobrou':'Passou'}</small><b class="mono" style="color:${dif>=0?'var(--pos)':'#cfae78'}">${brl(Math.abs(dif))}</b></div></div></div>`;
+}
 function paybackBox(){
   const C=paybackCalc();if(!C)return '';
   const{itens,tot,pago,atual}=C;
@@ -528,10 +539,12 @@ function paybackBox(){
 .pb-r{position:relative;display:flex;gap:8px;align-items:center;padding:4px 2px 6px;font-size:12px;color:var(--tx3);border-bottom:2px solid var(--line)}
 .pb-r em{font-style:normal;width:14px;text-align:center}.pb-r span:nth-child(2){flex:1}.pb-r .mono{font-size:11px}
 .pb-r>i{position:absolute;left:0;bottom:-2px;height:2px;background:var(--pos)}
-.cof{display:flex;align-items:center;gap:22px;height:100%}.cof-p{height:100%;max-height:200px;flex:none}
+.cof{display:flex;align-items:center;gap:14px;height:100%}.cof-p{height:100%;max-height:170px;flex:none}
 .cof-t small{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}.cof-t b{display:block;font-size:22px;font-weight:600}.cof-t span{font-size:14px;color:#d98e55}
 .cof-t p{font-size:13px;color:var(--tx2);margin:10px 0}.cof-s{display:flex;gap:8px}.cof-s u{text-decoration:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;border:1.5px dashed var(--line2);color:var(--tx3)}
 .cof-s u.on{border-color:#d98e55;color:#d98e55}.cof-s u.ok{border:0;background:#cfae78;color:#17130f}
+.cl{display:flex;flex-direction:column;justify-content:center;gap:18px;height:100%}.cl-t{display:flex;align-items:center;gap:16px}.cl-t svg{width:84px;height:84px;flex:none}.cl-t b{font-size:20px;font-weight:600}.cl-t p{margin:4px 0 0;font-size:13px;color:var(--tx2)}
+.cl-v{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}.cl-v small{display:block;font-size:11px;color:var(--tx3)}.cl-v b{font-size:14px}
 .pb-r.on{color:var(--tx)}.pb-r.on em{color:#d98e55;font-weight:700}.pb-r.ok em{color:var(--pos)}`;document.head.appendChild(s)})();
 function meuDia(){
   const td=today(),h=new Date().getHours(),d=zdate(td),ok=S.vidaOk;
@@ -570,11 +583,12 @@ function meuDia(){
   const conteudo=card('Conteúdo','esteira',`<div class="md-n">${['ideia','roteiro','gravando','editando','pronto'].map(s=>`<div><b>${n(s)}</b><small>${CST[s]}</small></div>`).join('')}</div>`+(prox.length?prox.map(c=>`<div class="md-r md-k" data-zed="conteudo:${c.id}"><i style="background:var(--ember)"></i><span>${esc(c.title)}<small>${CST[c.stage]}${c.due_date?' · '+zlabel(c.due_date):''}</small></span></div>`).join(''):vazio('Nenhum item na esteira.')),'data-zpage="conteudo"');
   const fim=zadd(td,21),vem=ok?S.events.filter(e=>e.ev_date>fimS&&e.ev_date<=fim).map(e=>({d:e.ev_date,h:e.ev_time,t:e.title,c:KIND[e.kind][1],z:'evento:'+e.id})).concat(S.tasks.filter(t=>!t.done&&t.due_date>fimS&&t.due_date<=fim).map(t=>({d:t.due_date,t:t.title,c:'#9aa86f',z:'tarefa:'+t.id}))).sort((a,b)=>a.d+(a.h||'')<b.d+(b.h||'')?-1:1):[];
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(v.d)?' · '+esc(filmeDe(v.d).title):''}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
-  const dinheiro=card('Cofrinho do Bigode','',cofrinho(),'data-zpage="fin"','md-cof');
-  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}</div>`;
+  const dinheiro=card('Clima do mês',MESES[d.getMonth()],clima(agg(ymNow())),'data-zpage="fin"');
+  const cofre=card('Cofrinho do Bigode','',cofrinho(),'data-zpage="fin"','md-cof');
+  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
-.md{grid-row:2/4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(230px,1.15fr) minmax(200px,1fr);gap:12px;min-height:0;overflow:auto}
+.md{grid-row:2/4;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(230px,1.15fr) minmax(200px,1fr);gap:12px;min-height:0;overflow:auto}
 .md-b{grid-column:1/-1;position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);color:#e8eaed;display:flex;align-items:center;background:#1c1d24 right center/cover no-repeat}
 .md-b>div{position:relative;padding:0 28px}
 .md-b small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#a3aab3}
@@ -620,7 +634,8 @@ function meuDia(){
 .md .zt{cursor:pointer}
 @media(max-height:1040px){aside{gap:2px!important}.nav{height:35px}}
 @media(max-height:860px){aside{overflow-y:auto!important}.nav{height:32px;flex:none}}
-@media(max-width:1100px){.md{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(230px,auto)}}
+.md>section{grid-column:span 4}.md>section:nth-of-type(n+4){grid-column:span 3}
+@media(max-width:1100px){.md{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(230px,auto)}.md>section:nth-of-type(n){grid-column:span 1}}
 `;document.head.appendChild(s)})();
 
 /* ---------- páginas e menu ---------- */
