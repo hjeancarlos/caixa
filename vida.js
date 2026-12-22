@@ -398,7 +398,7 @@ async function tmdbCompletar(btn){
   await refreshAll();if(ok<falta.length)alert((falta.length-ok)+' título(s) não encontrado(s). Abra cada um e use a busca.');
 }
 function filmeCard(m){
-  return `<button class="fx-p" data-zed="filme:${m.id}" title="${esc(m.overview||'')}" style="background:${m.poster?`linear-gradient(180deg,#0000 45%,#0d0e10f0 82%),url('${TIMG}w342${esc(m.poster)}') center/cover`:`linear-gradient(160deg,${fcor(m.genre)},#15171a 85%)`}"><small>${esc(m.genre||m.kind)}</small><b>${esc(m.title)}</b><span>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</span>${m.status==='visto'?`<em>${m.rating?'★'.repeat(m.rating)+'☆'.repeat(5-m.rating):'sem nota'}</em>`:m.session_date&&m.session_date>=today()?`<em>sessão ${fdm(m.session_date)}</em>`:''}</button>`;
+  return `<button class="fx-p" data-zed="filme:${m.id}" title="${esc(m.overview||'')}" style="background:${m.poster?`linear-gradient(180deg,#0000 30%,#0d0e10e6 62%,#0d0e10fa 100%),url('${TIMG}w342${esc(m.poster)}') center/cover`:`linear-gradient(160deg,${fcor(m.genre)},#15171a 85%)`}"><small>${esc(m.genre||m.kind)}</small><b>${esc(m.title)}</b><span>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</span>${m.status==='visto'?`<em>${m.rating?'★'.repeat(m.rating)+'☆'.repeat(5-m.rating):'sem nota'}</em>`:m.session_date&&m.session_date>=today()?`<em>sessão ${fdm(m.session_date)}</em>`:''}</button>`;
 }
 function filmesBody(){
   const L=S.movies||[],datas=flixDatas().slice(0,4),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto');
