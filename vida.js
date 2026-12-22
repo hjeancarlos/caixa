@@ -88,8 +88,10 @@ async function loadVida(){
     g('/rest/v1/content?select=*&order=created_at&limit=2000'),
     g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200'),
     g('/rest/v1/movies?select=*&order=created_at&limit=2000'),
-    g('/rest/v1/settings?select=value&key=eq.tmdb')]);
-  S.tmdb=(cfg&&cfg[0]&&cfg[0].value)||'';
+    g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback)')]);
+  const conf=k=>((cfg||[]).find(c=>c.key===k)||{}).value||'';
+  S.tmdb=conf('tmdb');
+  try{S.payback=JSON.parse(conf('payback')||'null')}catch(e){S.payback=null}
   S.movies=mv||[];
   S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];S.content=c||[];S.board=b||[];
 }
@@ -493,6 +495,26 @@ function mimoDe(iso){
   if(sem===5&&d>=23&&m===11)return ['etiqueta','Black Friday (bom dia para divulgar ofertas)'];
   return null;
 }
+/* "Já se pagou?": o que entra para a marca quita as despesas do canal, uma fase por vez.
+   Lista na tabela settings (chave payback): {desde:'AAAA-MM-DD', itens:[{n,v,mensal?:'AAAA-MM-DD'}]} */
+function paybackBox(){
+  const P=S.payback;if(!P)return '';
+  let caixa=sum(S.tx.filter(t=>t.scope==='marca'&&t.type==='entrada'&&t.status==='pago'&&t.tx_date>=P.desde&&!isXfer(t)&&t.category!=='Estorno'));
+  const td=today(),itens=P.itens.map(i=>{
+    let v=i.v;
+    if(i.mensal){let m=i.mensal.slice(0,7),n=0;while(m+i.mensal.slice(7)<=td){n++;m=ymAdd(m,1)}v=i.v*n}
+    const pg=Math.min(v,caixa);caixa-=pg;return{...i,total:v,pg}});
+  const tot=itens.reduce((a,i)=>a+i.total,0),pago=itens.reduce((a,i)=>a+i.pg,0),atual=itens.findIndex(i=>i.total-i.pg>0.005);
+  return `<div class="pb"><div class="pb-h"><b>Já se pagou?</b><span>${atual<0?'Sim! 🎉':'falta '+brl(tot-pago)}</span></div>${itens.map((i,k)=>{
+    const ok=i.total>0&&i.total-i.pg<=0.005,pc=i.total?i.pg/i.total*100:0;
+    return `<div class="pb-r ${k===atual?'on':''} ${ok?'ok':''}"><em>${ok?'✓':k+1}</em><span>${esc(i.n)}</span><span class="mono">${!i.total&&i.mensal?'a partir de '+fdm(i.mensal):brl(i.pg)+' / '+brl(i.total)}</span><i style="width:${pc}%"></i></div>`}).join('')}</div>`;
+}
+(function(){const s=document.createElement('style');s.textContent=`
+.pb{margin-bottom:10px}.pb-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.pb-h b{font-size:13px}.pb-h span{font-size:12px;color:#d98e55}
+.pb-r{position:relative;display:flex;gap:8px;align-items:center;padding:4px 2px 6px;font-size:12px;color:var(--tx3);border-bottom:2px solid var(--line)}
+.pb-r em{font-style:normal;width:14px;text-align:center}.pb-r span:nth-child(2){flex:1}.pb-r .mono{font-size:11px}
+.pb-r>i{position:absolute;left:0;bottom:-2px;height:2px;background:var(--pos)}
+.pb-r.on{color:var(--tx)}.pb-r.on em{color:#d98e55;font-weight:700}.pb-r.ok em{color:var(--pos)}`;document.head.appendChild(s)})();
 function meuDia(){
   const td=today(),h=new Date().getHours(),d=zdate(td),ok=S.vidaOk;
   const pay=dueItems().filter(i=>dayDiff(i.date)<=7),late=pay.filter(i=>dayDiff(i.date)<0),payTot=pay.reduce((a,i)=>a+i.amount,0);

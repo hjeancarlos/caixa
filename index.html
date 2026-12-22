@@ -300,7 +300,7 @@ button.cc{transition:transform .15s}button.cc:hover{transform:translateY(-2px)}
 <div class="modal" id="md"><div class="mbox wide" id="mb"></div></div>
 <div class="modal" id="fm"><div class="mbox" id="fb"></div></div>
 
-<script src="vida.js?v=20261221g"></script>
+<script src="vida.js?v=20261221h"></script>
 <script>
 const SB='https://jifjciqjrmmxerugjlsh.supabase.co';
 const KEY='sb_publishable_bt9fDOd39N1uu6hTDBcD4Q_T04s1Y3l';
@@ -519,7 +519,7 @@ function payPanel(){
 }
 function vaultPanel(){
   const vt=sum(COF().map(v=>({amount:vaultTotal(v)})));
-  return `<div class="panel" data-open="cofres" tabindex="0" role="button"><div class="ph">${pi('vault','#cfae78')}<b>Metas</b><span class="more">›</span></div><div class="pin"><div style="flex:1;min-height:0;overflow:hidden">${COF().length?COF().slice(0,3).map(v=>{const t=vaultTotal(v),p=v.goal?Math.min(100,Math.max(0,t)/v.goal*100):(t>0?100:0);return `<div class="vrow"><div class="t"><span>${esc(v.name)}</span><span class="mono">${brl(t)}</span></div><div class="bar"><i style="width:${p}%"></i></div><small class="mut" style="font-size:11px;display:flex;justify-content:space-between;margin-top:3px"><span>${v.goal?'meta '+brl(v.goal):'sem meta'}${v.target_date?' · até '+MESES[+v.target_date.slice(5,7)-1].slice(0,3).toLowerCase()+'/'+v.target_date.slice(2,4):''}</span><span>${v.goal?Math.round(p)+'%':''}</span></small></div>`}).join(''):'<div class="emp">Crie a primeira meta.</div>'}</div><div class="vtot"><span class="mut">Total</span><b class="mono">${brl(vt)}</b></div></div></div>`;
+  return `<div class="panel" data-open="cofres" tabindex="0" role="button"><div class="ph">${pi('vault','#cfae78')}<b>Metas</b><span class="more">›</span></div><div class="pin"><div style="flex:1;min-height:0;overflow:auto">${paybackBox()}${COF().length?COF().slice(0,3).map(v=>{const t=vaultTotal(v),p=v.goal?Math.min(100,Math.max(0,t)/v.goal*100):(t>0?100:0);return `<div class="vrow"><div class="t"><span>${esc(v.name)}</span><span class="mono">${brl(t)}</span></div><div class="bar"><i style="width:${p}%"></i></div><small class="mut" style="font-size:11px;display:flex;justify-content:space-between;margin-top:3px"><span>${v.goal?'meta '+brl(v.goal):'sem meta'}${v.target_date?' · até '+MESES[+v.target_date.slice(5,7)-1].slice(0,3).toLowerCase()+'/'+v.target_date.slice(2,4):''}</span><span>${v.goal?Math.round(p)+'%':''}</span></small></div>`}).join(''):'<div class="emp">Crie a primeira meta.</div>'}</div><div class="vtot"><span class="mut">Total</span><b class="mono">${brl(vt)}</b></div></div></div>`;
 }
 
 /* ---------- popups de visualização ---------- */
