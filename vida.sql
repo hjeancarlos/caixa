@@ -93,3 +93,23 @@ end $$;
 grant select, insert, update, delete on public.content, public.scoreboard to authenticated;
 revoke all on public.content, public.scoreboard from anon;
 notify pgrst, 'reload schema';
+
+-- BigoFlix
+create table if not exists public.movies (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null,
+  kind text not null default 'filme' check (kind in ('filme','serie','anime')),
+  year int, genre text, streaming text,
+  status text not null default 'fila' check (status in ('fila','visto')),
+  session_date date,
+  rating int check (rating between 1 and 5),
+  suggested_by text, notes text,
+  created_at timestamptz not null default now()
+);
+alter table public.movies enable row level security;
+drop policy if exists "dono_movies" on public.movies;
+create policy "dono_movies" on public.movies for all to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+grant select, insert, update, delete on public.movies to authenticated;
+revoke all on public.movies from anon;
+notify pgrst, 'reload schema';

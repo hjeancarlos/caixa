@@ -2,7 +2,7 @@
    Carregado ANTES do script principal: só define funções. Usa S, api, $, esc, today, openForm, closeForm,
    refreshAll, calItems, alertsList, dueLabel, dayDiff, brl e ymNow do script principal, na hora de rodar. */
 
-const VT={tarefas:'Tarefas',agenda:'Agenda',notas:'Notas e ideias',conteudo:'Conteúdo',plano:'Plano 2027'};
+const VT={tarefas:'Tarefas',agenda:'Agenda',notas:'Notas e ideias',conteudo:'Conteúdo',filmes:'BigoFlix',plano:'Plano 2027'};
 const VK=Object.keys(VT);
 const KIND={live:['Live','#d98e55'],video:['Vídeo','#7fa7c9'],casa:['Casa','#a98bd6'],pessoal:['Pessoal','#9aa86f'],outro:['Outro','#7d8590']};
 const PER={manha:'Manhã',tarde:'Tarde',noite:'Noite'};
@@ -36,7 +36,6 @@ textarea:focus{border-color:var(--ember)}
 .znote b{font-size:14px;font-weight:600}
 .znote p{color:var(--tx2);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
 .znote .tg{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
-.zhoje .li{align-items:center}
 .zsql{background:var(--s2);border:1px dashed var(--line2);border-radius:14px;padding:18px;line-height:1.55}
 .zcalw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
 aside{padding-bottom:82px!important}
@@ -82,15 +81,17 @@ aside{padding-bottom:82px!important}
 /* ---------- dados ---------- */
 async function loadVida(){
   const g=p=>api(p).catch(()=>null);
-  const[t,e,n,c,b]=await Promise.all([
+  const[t,e,n,c,b,mv]=await Promise.all([
     g('/rest/v1/tasks?select=*&order=created_at&limit=5000'),
     g('/rest/v1/events?select=*&order=ev_date,ev_time&limit=5000'),
     g('/rest/v1/notes?select=*&order=pinned.desc,updated_at.desc&limit=2000'),
     g('/rest/v1/content?select=*&order=created_at&limit=2000'),
-    g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200')]);
+    g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200'),
+    g('/rest/v1/movies?select=*&order=created_at&limit=2000')]);
+  S.movies=mv||[];
   S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];S.content=c||[];S.board=b||[];
 }
-function vidaClear(){S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.vidaOk=false}
+function vidaClear(){S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.movies=[];S.vidaOk=false}
 async function zsave(table,id,body){
   if(id)await api('/rest/v1/'+table+'?id=eq.'+id,{m:'PATCH',b:body,h:{Prefer:'return=minimal'}});
   else await api('/rest/v1/'+table,{m:'POST',b:body,h:{Prefer:'return=minimal'}});
@@ -113,7 +114,7 @@ function zlabel(iso){
 /* ---------- corpo das telas ---------- */
 function vidaBody(k){
   if(!S.vidaOk)return vidaSetup();
-  return k==='tarefas'?tarefasBody():k==='agenda'?agendaBody():k==='conteudo'?conteudoBody():k==='plano'?planoBody():notasBody();
+  return k==='filmes'?filmesBody():k==='tarefas'?tarefasBody():k==='agenda'?agendaBody():k==='conteudo'?conteudoBody():k==='plano'?planoBody():notasBody();
 }
 function vidaSetup(){
   return `<div class="zsql"><b>Falta criar as tabelas</b><p class="mut" style="margin:8px 0 14px">Tarefas, Agenda e Notas guardam os dados no mesmo Supabase do Bigo$, só que em tabelas novas. Copie o SQL, cole no SQL Editor do projeto e clique em Run. Depois volte aqui e atualize a página.</p><button class="btn" data-zsql="1">Copiar o SQL</button></div>`;
@@ -351,17 +352,52 @@ function boardForm(id){
 }
 
 /* ---------- painel "Hoje" na visão geral ---------- */
-function hojePanel(){
-  if(!S.vidaOk)return'';
-  const td=today(),tk=S.tasks.filter(t=>!t.done&&t.due_date&&t.due_date<=td).sort(tcmp),ev=S.events.filter(e=>e.ev_date===td).sort((a,b)=>(a.ev_time||'')<(b.ev_time||'')?-1:1);
-  const bills=(typeof alertsList==='function'?alertsList():[]).filter(i=>dayDiff(i.date)<=0);
-  const total=tk.length+ev.length;
-  const items=[
-    ...ev.map(e=>`<div class="li"><span><span class="zdot" style="background:${KIND[e.kind][1]}"></span>${esc(e.title)}</span><span class="dim">${esc(e.ev_time||'')}</span></div>`),
-    ...tk.map(t=>`<div class="li"><span><span class="zdot" style="background:${t.due_date<td?'var(--neg)':'var(--tx3)'}"></span>${esc(t.title)}</span><span class="dim">${t.period?PER[t.period]:t.due_date<td?'atrasada':''}</span></div>`)].slice(0,4);
-  const more=total>4?`<div class="li" style="border:0"><span class="dim">+ ${total-4} no total</span></div>`:'';
-  return `<div class="panel zhoje" data-zpage="tarefas" tabindex="0" role="button"><div class="ph">${pi('check','#9aa86f')}<b>Hoje</b><span class="pill ${total?'p':'n'}" style="${total?'':'visibility:hidden'}">${total}</span><span class="more">›</span></div><div class="pin"><div class="list">${items.length?items.join('')+more:'<div class="emp" style="margin:6px auto">Dia livre. Nada marcado para hoje.</div>'}${bills.length?`<div class="li" style="border:0" data-open="pagar"><span class="neg">${bills.length} conta${bills.length>1?'s':''} vence${bills.length>1?'m':''} hoje ou atrasada${bills.length>1?'s':''}</span></div>`:''}</div></div></div>`;
+/* ---------- BigoFlix: as sessões vêm da Agenda (compromissos com "BIGOFLIX" no título) ---------- */
+const flixDatas=()=>[...new Set(S.events.filter(e=>/bigoflix/i.test(e.title)&&e.ev_date>=today()).map(e=>e.ev_date))].sort();
+const filmeDe=d=>(S.movies||[]).find(m=>m.session_date===d);
+const fcor=g=>/terror/i.test(g||'')?'#8f3b3b':/fic|fantasia/i.test(g||'')?'#4a4f8f':/com[eé]dia/i.test(g||'')?'#8a6a2c':/a[cç][aã]o|aventura/i.test(g||'')?'#2f6b66':/anima/i.test(g||'')?'#6b4a86':'#4a525c';
+const fdm=d=>d.slice(8)+'/'+d.slice(5,7);
+function filmeCard(m){
+  return `<button class="fx-p" data-zed="filme:${m.id}" style="background:linear-gradient(160deg,${fcor(m.genre)},#15171a 85%)"><small>${esc(m.genre||m.kind)}</small><b>${esc(m.title)}</b><span>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</span>${m.status==='visto'?`<em>${m.rating?'★'.repeat(m.rating)+'☆'.repeat(5-m.rating):'sem nota'}</em>`:m.session_date&&m.session_date>=today()?`<em>sessão ${fdm(m.session_date)}</em>`:''}</button>`;
 }
+function filmesBody(){
+  const L=S.movies||[],datas=flixDatas().slice(0,4),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto');
+  const ses=datas.map(d=>{const m=filmeDe(d);return `<div class="fx-t"><small>Sábado · ${fdm(d)}</small>${m?`<b data-zed="filme:${m.id}">${esc(m.title)}</b><span>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</span>`:`<b class="dim">Sem filme</b><button class="btn sm ghost" data-zsort="${d}">🎲 Sortear da fila</button>`}</div>`.replace('Sábado',WDL[zdate(d).getDay()])}).join('');
+  return `<div class="zbar"><button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div>
+  <div class="zgh"><b>Próximas sessões</b></div>${ses?`<div class="fx-s">${ses}</div>`:'<div class="emp">Nenhuma sessão na Agenda. Crie um compromisso com “BIGOFLIX” no título.</div>'}
+  <div class="zgh"><b>Na fila</b><span class="dim">${fila.length}</span></div>${fila.length?`<div class="fx-g">${fila.map(filmeCard).join('')}</div>`:'<div class="emp">Fila vazia.</div>'}
+  <div class="zgh"><b>Já assistidos</b><span class="dim">${vistos.length}</span></div>${vistos.length?`<div class="fx-g">${vistos.map(filmeCard).join('')}</div>`:'<div class="emp">Nada ainda.</div>'}`;
+}
+async function marcarSessao(d,id){
+  if(d)await api('/rest/v1/movies?session_date=eq.'+d+(id?'&id=neq.'+id:''),{m:'PATCH',b:{session_date:null},h:{Prefer:'return=minimal'}});
+}
+function filmeForm(id){
+  const m=id?S.movies.find(x=>x.id===id):null,v=m||{kind:'filme',status:'fila'};
+  const datas=[...new Set([v.session_date,...flixDatas()].filter(Boolean))].sort();
+  const op=(o,c)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${String(c??'')===k?'selected':''}>${l}</option>`).join('');
+  openForm(`<div class="mh"><h4>${m?'Editar título':'Novo título'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
+  <label>Nome</label><input id="fm_t" value="${esc(v.title||'')}" autofocus>
+  <div class="row2"><div><label>Tipo</label><select id="fm_k">${op({filme:'Filme',serie:'Série',anime:'Anime'},v.kind)}</select></div><div><label>Ano</label><input id="fm_y" inputmode="numeric" value="${v.year||''}"></div></div>
+  <div class="row2"><div><label>Gênero</label><input id="fm_g" value="${esc(v.genre||'')}" placeholder="Terror, comédia, ação…"></div><div><label>Onde assistir</label><input id="fm_s" value="${esc(v.streaming||'')}" placeholder="Prime, Max, Disney+"></div></div>
+  <div class="row2"><div><label>Sessão do BIGOFLIX</label><select id="fm_d"><option value="">Sem data</option>${datas.map(d=>`<option value="${d}" ${v.session_date===d?'selected':''}>${fdm(d)}/${d.slice(0,4)}</option>`).join('')}</select></div><div><label>Quem indicou</label><input id="fm_q" value="${esc(v.suggested_by||'')}" placeholder="@ do bigodinho"></div></div>
+  <div class="row2"><div><label>Situação</label><select id="fm_st">${op({fila:'Na fila',visto:'Já assistido'},v.status)}</select></div><div><label>Nota</label><select id="fm_n">${op({'':'—',1:'★',2:'★★',3:'★★★',4:'★★★★',5:'★★★★★'},v.rating||'')}</select></div></div>
+  <div class="err" id="fm_e"></div><div class="acts">${m?`<button class="btn danger" id="fm_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="fm_ok">Salvar</button></div></div>`);
+  $('#fm_ok').onclick=async()=>{
+    const t=$('#fm_t').value.trim(),y=parseInt($('#fm_y').value,10),txt=i=>$(i).value.trim()||null,d=$('#fm_d').value||null;
+    if(!t){$('#fm_e').textContent='Escreva o nome.';return}
+    try{await marcarSessao(d,id);await zsave('movies',id,{title:t,kind:$('#fm_k').value,year:y||null,genre:txt('#fm_g'),streaming:txt('#fm_s'),session_date:d,suggested_by:txt('#fm_q'),status:$('#fm_st').value,rating:+$('#fm_n').value||null})}catch(e){$('#fm_e').textContent=e.message}
+  };
+  if(m)$('#fm_x').onclick=()=>zdelete('movies',id,'Apagar "'+m.title+'"?');
+}
+(function(){const s=document.createElement('style');s.textContent=`
+.fx-s{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.fx-t{background:var(--s2);border:1px solid var(--line);border-top:3px solid var(--ember);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-height:104px}
+.fx-t small{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3)}.fx-t b{font-size:16px}.fx-t b[data-zed]{cursor:pointer}.fx-t span{font-size:12px;color:var(--tx3)}
+.fx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.fx-p{aspect-ratio:2/3;border-radius:14px;border:1px solid var(--line2);padding:14px;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;text-align:left;color:#e8eaed}
+.fx-p:hover{border-color:var(--ember)}
+.fx-p small{margin-bottom:auto;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;opacity:.8}.fx-p b{font-size:17px;line-height:1.2}.fx-p span{font-size:12px;opacity:.75}.fx-p em{font-style:normal;font-size:13px;color:#cfae78}
+`;document.head.appendChild(s)})();
 
 /* ---------- Home "Meu dia" ---------- */
 const CENA='<svg class="md-cena" aria-hidden="true" viewBox="0 0 1180 210" preserveAspectRatio="xMidYMid slice"><rect width="1180" height="210" fill="#1c1d24"/><circle cx="960" cy="70" r="78" fill="#cfae78" opacity=".12"/><circle cx="960" cy="70" r="40" fill="#cfae78"/><g fill="#e8eaed" opacity=".6"><circle cx="640" cy="34" r="2"/><circle cx="740" cy="72" r="1.5"/><circle cx="830" cy="26" r="1.5"/><circle cx="1080" cy="40" r="2"/><circle cx="1130" cy="96" r="1.5"/></g><path d="M440 210C580 130 700 110 840 150S1060 100 1180 120V210Z" fill="#3a2a25"/><path d="M520 210C680 160 820 190 950 155S1120 175 1180 160V210Z" fill="#241d1d"/><g fill="#15171a"><path d="M1030 165v-34l26-20 26 20v34z"/></g><rect x="1048" y="140" width="14" height="14" fill="#d98e55"/><path transform="translate(960 70)" fill="#16191d" d="M0 2C-3 7-12 12-20 7c5 1 8-2 9-5 3-6 9-4 11 0 2-4 8-6 11 0 1 3 4 6 9 5C12 12 3 7 0 2Z"/></svg>';
@@ -385,7 +421,7 @@ function meuDia(){
   const prox=C.slice().sort((a,b)=>(a.due_date||'9')<(b.due_date||'9')?-1:1).slice(0,3);
   const conteudo=card('Conteúdo','esteira',`<div class="md-n">${['ideia','roteiro','gravando','editando','pronto'].map(s=>`<div><b>${n(s)}</b><small>${CST[s]}</small></div>`).join('')}</div>`+(prox.length?prox.map(c=>`<div class="md-r md-k" data-zed="conteudo:${c.id}"><i style="background:var(--ember)"></i><span>${esc(c.title)}<small>${CST[c.stage]}${c.due_date?' · '+zlabel(c.due_date):''}</small></span></div>`).join(''):vazio('Nenhum item na esteira.')),'data-zpage="conteudo"');
   const fim=zadd(td,14),vem=ok?S.events.filter(e=>e.ev_date>td&&e.ev_date<=fim).map(e=>({d:e.ev_date,h:e.ev_time,t:e.title,c:KIND[e.kind][1],z:'evento:'+e.id})).concat(S.tasks.filter(t=>!t.done&&t.due_date>td&&t.due_date<=fim).map(t=>({d:t.due_date,t:t.title,c:'#9aa86f',z:'tarefa:'+t.id}))).sort((a,b)=>a.d+(a.h||'')<b.d+(b.h||'')?-1:1):[];
-  const vemai=card('Vem aí','14 dias',vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado nos próximos 14 dias.'),'data-zpage="agenda"');
+  const vemai=card('Vem aí','14 dias',vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(v.d)?' · '+esc(filmeDe(v.d).title):''}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado nos próximos 14 dias.'),'data-zpage="agenda"');
   const m=agg(ymNow()),pc=m.e+m.s>0?Math.max(0,m.e)/(Math.max(0,m.e)+Math.max(0,m.s))*100:0;
   const dinheiro=card('Dinheiro do mês',MESES[d.getMonth()],`<div class="md-big mono ${m.c>=0?'pos':'neg'}">${brl(m.c)}</div><div class="md-r"><span>Entrou</span><b class="mono pos">${brl(m.e)}</b></div><div class="md-r"><span>Saiu</span><b class="mono neg">${brl(m.s)}</b></div><div class="md-bar"><i style="width:${S.hide?0:pc}%"></i></div>`,'data-zpage="fin"');
   return `<div class="md"><header class="md-b">${CENA}<div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p><div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div></header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}</div>`;
@@ -426,20 +462,21 @@ function vidaShell(){
 }
 function vredraw(){S.page?render():drawView()}
 function vidaPage(k){
-  const sub={tarefas:'O que precisa ser feito, por dia e período',agenda:'Lives, vídeos e compromissos, com as contas a vencer',notas:'Ideias de vídeo, links e referências',conteudo:'Do roteiro à publicação, um item por vídeo, série ou projeto',plano:'Placar semanal e regra de decisão de 31/03'}[k];
+  const sub={tarefas:'O que precisa ser feito, por dia e período',agenda:'Lives, vídeos e compromissos, com as contas a vencer',notas:'Ideias de vídeo, links e referências',filmes:'Próximas sessões, fila e o que já foi assistido',conteudo:'Do roteiro à publicação, um item por vídeo, série ou projeto',plano:'Placar semanal e regra de decisão de 31/03'}[k];
   return `<div class="zph"><h2>${VT[k]}</h2><span class="dim">${sub}</span></div><div class="zpb">${vidaBody(k)}</div>`;
 }
 
 /* ---------- cliques ---------- */
 document.addEventListener('click',async e=>{
-  const t0=e.target.closest('[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zcf],[data-zadv],[data-zpl],[data-zvw],[data-zwk]');
+  const t0=e.target.closest('[data-zsort],[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zcf],[data-zadv],[data-zpl],[data-zvw],[data-zwk]');
   if(!t0)return;const t=t0;const d=t.dataset;
   if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
-    if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):k==='conteudo'?contentForm(null):k==='semana'?boardForm(null):noteForm(null)}
-    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='semana'?boardForm(id):noteForm(id)}
+    if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):k==='conteudo'?contentForm(null):k==='filme'?filmeForm(null):k==='semana'?boardForm(null):noteForm(null)}
+    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='filme'?filmeForm(id):k==='semana'?boardForm(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.znx){const x=S.tasks.find(y=>y.id===d.znx);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{due_date:zadd((x.due_date&&x.due_date>today())?x.due_date:today(),1)},h:{Prefer:'return=minimal'}});await refreshAll()}}
+    else if(d.zsort){const f=S.movies.filter(m=>m.status==='fila'&&!(m.session_date>=today()));if(!f.length){alert('A fila não tem título livre.');return}const m=f[Math.floor(Math.random()*f.length)];await api('/rest/v1/movies?id=eq.'+m.id,{m:'PATCH',b:{session_date:d.zsort},h:{Prefer:'return=minimal'}});await refreshAll()}
     else if(d.zvw){S.zview=d.zvw;vredraw()}
     else if(d.zwk){const td=today();S.zwk=d.zwk==='hoje'?zmonday(td):zadd(S.zwk||zmonday(td),+d.zwk);S.ym=S.zwk.slice(0,7);S.zwkYm=S.ym;vredraw()}
     else if(d.zcf){S.zcf=d.zcf;vredraw()}
