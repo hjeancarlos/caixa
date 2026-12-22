@@ -464,6 +464,35 @@ function filmeForm(id){
 const fundoHora=(h=new Date().getHours())=>h<5||h>=19?'noite':h<12?'manha':h<17?'tarde':'entardecer';
 const fundoUrl=()=>`url('fundo/${fundoHora()}.webp?v=1')`;
 setInterval(()=>{const b=document.querySelector('.md-b');if(b)b.style.backgroundImage=fundoUrl()},60000);
+/* mimos: enfeite pequeno nos dias especiais da régua da semana */
+const MIMO={
+  natal:'<path d="M5 21C6 11 12 5 21 6c4 1 6 5 6 10l-4-3c-1 3-1 5 0 8z" fill="#b5493f"/><rect x="3" y="20" width="22" height="5" rx="2.5" fill="#ece3d0"/><circle cx="27" cy="17" r="3" fill="#ece3d0"/>',
+  ceia:'<path d="M15 3l7 9h-4l6 8h-5l5 6H6l5-6H6l6-8H8z" fill="#7f9a63"/><rect x="13" y="26" width="4" height="3" fill="#8a5a36"/><circle cx="15" cy="4" r="2.4" fill="#cfae78"/>',
+  niver:'<path d="M15 5l9 21H6z" fill="#d98e55"/><path d="M11 15l9 2M9 21l13 3" stroke="#ece3d0" stroke-width="2.4"/><circle cx="15" cy="5" r="3.2" fill="#cfae78"/>',
+  fogos:'<g stroke="#cfae78" stroke-width="2.2" stroke-linecap="round"><path d="M13 4v5M13 17v5M4 13h5M17 13h5M7 7l3 3M16 16l3 3M19 7l-3 3M10 16l-3 3"/></g><g stroke="#d98e55" stroke-width="1.8" stroke-linecap="round"><path d="M24 20v3M24 27v2M19 25h3M26 25h3"/></g>',
+  abobora:'<ellipse cx="15" cy="18" rx="12" ry="9.5" fill="#c9732f"/><path d="M15 9c0-3 1-5 4-5" stroke="#7f9a63" stroke-width="2.6" fill="none"/><path d="M9 16l3-3 2 4zM21 16l-3-3-2 4zM9 21q6 5 12 0l-3 1-3-1-3 1z" fill="#2a1a10"/>',
+  ovo:'<path d="M15 3c6 0 10 10 10 16a10 9 0 01-20 0C5 13 9 3 15 3z" fill="#cfae78"/><path d="M6 17l4-3 5 4 5-4 4 3" stroke="#8a5a36" stroke-width="2" fill="none"/>',
+  coracao:'<path d="M15 26C6 20 3 15 4 10c1-6 9-7 11-1 2-6 10-5 11 1 1 5-2 10-11 16z" fill="#b5493f"/>',
+  festa:'<path d="M2 7q13 7 26 0" stroke="#ece3d0" stroke-width="1.4" fill="none"/><path d="M4 8l6 2-4 7zM12 11h7l-3.5 8zM20 10l6-2-2 9z" fill="#d98e55"/>',
+  gato:'<path d="M5 4l6 5h8l6-5v13a10 9 0 01-20 0z" fill="#d98e55"/><circle cx="11" cy="16" r="1.6" fill="#1c1d24"/><circle cx="19" cy="16" r="1.6" fill="#1c1d24"/><path d="M13 20l2 2 2-2" stroke="#1c1d24" stroke-width="1.4" fill="none"/>',
+  controle:'<path d="M8 9h14c5 0 7 15 3 15-3 0-4-5-6-5h-8c-2 0-3 5-6 5-4 0-2-15 3-15z" fill="#9aa3b5"/><path d="M10 12v6M7 15h6" stroke="#1c1d24" stroke-width="2"/><circle cx="21" cy="15" r="2" fill="#1c1d24"/>',
+  presente:'<rect x="5" y="12" width="20" height="14" rx="2" fill="#7f9a63"/><rect x="3" y="9" width="24" height="5" rx="1.5" fill="#93ad76"/><path d="M15 9v17" stroke="#cfae78" stroke-width="3.4"/><path d="M15 9c-8 1-8-8 0 0 8-8 8 1 0 0z" stroke="#cfae78" stroke-width="2" fill="none"/>',
+  etiqueta:'<path d="M4 4h11l12 12-11 11L4 15z" fill="#cfae78"/><circle cx="10" cy="10" r="2.4" fill="#1c1d24"/>',
+};
+function mimoDe(iso){
+  const [y,m,d]=iso.split('-').map(Number),md=iso.slice(5),dt=zdate(iso),sem=dt.getDay();
+  /* Páscoa (algoritmo gregoriano) */
+  const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,n=(a+11*h+22*l)/451|0,t=h+l-7*n+114;
+  const pascoa=new Date(y,(t/31|0)-1,t%31+1,12),dp=Math.round((dt-pascoa)/864e5);
+  const fixo={'01-01':['fogos','Ano Novo'],'02-17':['gato','Dia do Gato (dá um carinho no Paçoca)'],'06-12':['coracao','Dia dos Namorados'],'06-24':['festa','São João'],'07-20':['presente','Dia do Amigo'],'08-29':['controle','Dia do Gamer'],'10-12':['presente','Dia das Crianças'],'10-31':['abobora','Halloween'],'12-24':['ceia','Véspera de Natal'],'12-25':['natal','Natal'],'12-26':['niver','Seu aniversário'],'12-31':['fogos','Réveillon']}[md];
+  if(fixo)return fixo;
+  if(dp===0)return ['ovo','Páscoa'];
+  if(dp===-47)return ['festa','Carnaval'];
+  if(sem===0&&d>=8&&d<=14&&m===5)return ['coracao','Dia das Mães'];
+  if(sem===0&&d>=8&&d<=14&&m===8)return ['presente','Dia dos Pais'];
+  if(sem===5&&d>=23&&m===11)return ['etiqueta','Black Friday (bom dia para divulgar ofertas)'];
+  return null;
+}
 function meuDia(){
   const td=today(),h=new Date().getHours(),d=zdate(td),ok=S.vidaOk;
   const pay=dueItems().filter(i=>dayDiff(i.date)<=7),late=pay.filter(i=>dayDiff(i.date)<0),payTot=pay.reduce((a,i)=>a+i.amount,0);
@@ -480,8 +509,9 @@ function meuDia(){
   const lembrete=hojeL.length?`<div class="md-av"><b>É HOJE</b>${hojeL.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('')}${hojeL.length>3?`<span>+${hojeL.length-3}</span>`:''}</div>`:'';
   // Régua da semana no banner: os mesmos 7 dias dos quadros de agenda e tarefas
   const ult=zadd(td,6),mes=x=>MESES[zdate(x).getMonth()].toLowerCase();
+  const especiais=[0,1,2,3,4,5,6].map(i=>zadd(td,i)).map(x=>({x,m:mimoDe(x)})).filter(o=>o.m);
   const semana=ok?`<nav class="md-wk"><small>Semana de ${+td.slice(8)}${td.slice(5,7)!==ult.slice(5,7)?' de '+mes(td):''} a ${+ult.slice(8)} de ${mes(ult)}</small><div>${[0,1,2,3,4,5,6].map(i=>{const x=zadd(td,i),l=S.events.filter(e=>e.ev_date===x).map(e=>[KIND[e.kind][1],e.title]).concat(S.tasks.filter(t=>!t.done&&t.due_date===x).map(t=>['#9aa86f',t.title]));
-    return `<button class="${i?'':'hj'}" data-zday="${x}" title="${esc(l.map(v=>v[1]).join(' · ')||'Nada marcado')}"><span>${WDL[zdate(x).getDay()].slice(0,3)}</span><b>${+x.slice(8)}</b><i>${l.slice(0,4).map(v=>`<u style="background:${v[0]}"></u>`).join('')}</i></button>`}).join('')}</div></nav>`:'';
+    const mm=mimoDe(x);return `<button class="${i?'':'hj'}" data-zday="${x}" title="${esc([mm&&mm[1],...l.map(v=>v[1])].filter(Boolean).join(' · ')||'Nada marcado')}">${mm?`<svg class="md-mm" viewBox="0 0 30 30" aria-hidden="true">${MIMO[mm[0]]}</svg>`:''}<span>${WDL[zdate(x).getDay()].slice(0,3)}</span><b>${+x.slice(8)}</b><i>${l.slice(0,4).map(v=>`<u style="background:${v[0]}"></u>`).join('')}</i></button>`}).join('')}</div>${especiais.length?`<p class="md-esp">${especiais.map(o=>`<span><b>${WDL[zdate(o.x).getDay()].slice(0,3)}</b> ${esc(o.m[1].replace(/ \(.*/,''))}</span>`).join('')}</p>`:''}</nav>`:'';
   const card=(tit,sub,body,go,cls)=>`<section class="panel md-c ${cls||''}"><div class="md-h"><b ${go||''}>${tit}${go?' ›':''}</b><span>${sub}</span></div><div class="md-l">${body}</div></section>`;
   const vazio=t=>`<div class="emp">${t}</div>`;
   const rows=pay.map(i=>`<div class="md-r ${dayDiff(i.date)<=0?'md-hoje':''}"><i style="background:var(--${dayDiff(i.date)<0?'neg':'gold'})"></i><span>${esc(i.label)}<small class="${dayDiff(i.date)<0?'neg':''}">${i.date.slice(8)}/${i.date.slice(5,7)} · ${dueLabel(i.date)}${i.auto?' · débito automático':''}</small></span><b class="mono">${brl(i.amount)}</b><button class="zck" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="Dar baixa" aria-label="Dar baixa">✓</button></div>`).join('');
@@ -518,6 +548,8 @@ function meuDia(){
 .md-b:has(>.md-cz)>div{padding-left:calc((clamp(170px,23vh,230px) - 22px)*2/3 + 38px)}
 .md-wk small{display:block;text-align:center;margin-bottom:8px}.md-wk>div{display:flex;gap:8px}
 .md-wk button{width:62px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px;border:1px solid #ffffff1f;background:#101215aa}
+.md-wk button{position:relative}.md-mm{position:absolute;top:-11px;right:-9px;width:27px;height:27px;transform:rotate(12deg);filter:drop-shadow(0 2px 3px #0009);pointer-events:none}
+.md-esp{display:flex;justify-content:center;gap:14px;margin:8px 0 0;font-size:11.5px;color:#c9ced4;text-shadow:0 1px 3px #000}.md-wk .md-esp span{font-size:11.5px;text-transform:none;letter-spacing:0;opacity:1}.md-wk .md-esp b{color:#d98e55;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
 .md-wk button:hover{border-color:#d98e55}.md-wk button.hj{background:#d98e55;border-color:#d98e55;color:#17130f}
 .md-wk span{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}.md-wk b{font-size:21px;font-weight:600;line-height:1}
 .md-wk i{display:flex;gap:3px;height:7px}.md-wk u{width:7px;height:7px;border-radius:50%}.md-wk .hj u{box-shadow:0 0 0 1px #17130f}
