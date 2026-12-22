@@ -579,10 +579,10 @@ function meuDia(){
   // Semana: hoje e os próximos 6 dias, agrupados por dia
   const fimS=zadd(td,6),dias=[0,1,2,3,4,5,6].map(i=>zadd(td,i));
   const diaH=x=>`<div class="md-dia ${x===td?'hj':''}">${x===td?'Hoje':x===dias[1]?'Amanhã':WDL[zdate(x).getDay()]} <span>${fdm(x)}</span></div>`;
+  const agDia=(x,l,hoje,amanha)=>{const z=zdate(x),nome=WDL[z.getDay()];return `<div class="md-ag ${x===hoje?'hj':''}"><div class="md-ag-d"><span>${nome.slice(0,3)}</span><b>${z.getDate()}</b></div><div class="md-ag-l"><small>${x===hoje?'Hoje':x===amanha?'Amanhã':nome}</small>${l.length?l.map(e=>`<div class="md-ag-e md-k" data-zed="evento:${e.id}">${esc(e.title)}<small><i style="color:${KIND[e.kind][1]}">${KIND[e.kind][0]}</i> · ${esc(e.ev_time||'dia todo')}</small></div>`).join(''):'<div class="md-nada">Nada marcado.</div>'}</div></div>`};
   const evS=ok?S.events.filter(e=>e.ev_date>=td&&e.ev_date<=fimS).sort(porHora):[];
   const tkS=ok?S.tasks.filter(t=>!t.done&&t.due_date>td&&t.due_date<=fimS).sort(tcmp):[];
-  const evRow=e=>`<div class="md-r md-k ${e.ev_date===td?'md-hoje':''}" data-zed="evento:${e.id}"><em style="color:${KIND[e.kind][1]}">${esc(e.ev_time||'dia')}</em><span>${esc(e.title)}<small>${KIND[e.kind][0]}</small></span></div>`;
-  const agenda=card('Agenda da semana',pl(evS.length,'item','itens'),evS.length?dias.map(x=>{const l=evS.filter(e=>e.ev_date===x);return l.length||x===td?diaH(x)+(l.length?l.map(evRow).join(''):'<div class="md-nada">Nada hoje.</div>'):''}).join(''):vazio('Nada marcado nesta semana.'),'data-zpage="agenda"',ev.length?'md-tem':'');
+  const agenda=card('Agenda da semana',pl(evS.length,'item','itens'),evS.length?dias.map(x=>{const l=evS.filter(e=>e.ev_date===x);return l.length||x===td?agDia(x,l,td,dias[1]):''}).join(''):vazio('Nada marcado nesta semana.'),'data-zpage="agenda"',ev.length?'md-tem':'');
   const tRow=t=>`<div class="zrow ${t.done?'dn':t.due_date<=td?'md-hoje':''}"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><div class="zt" data-zed="tarefa:${t.id}">${esc(t.title)}${t.period?`<span class="zper">${PER[t.period]}</span>`:''}${!t.done&&t.due_date<td?`<small class="neg">${zlabel(t.due_date)}</small>`:''}</div></div>`;
   const tarefas=card('Tarefas da semana',(od?od+' atrasada'+(od>1?'s':'')+' · ':'')+pl(feitas.length,'feita hoje','feitas hoje'),!ok?vidaSetup():tk.length||feitas.length||tkS.length?diaH(td)+(tk.concat(feitas).map(tRow).join('')||'<div class="md-nada">Nada hoje.</div>')+dias.slice(1).map(x=>{const l=tkS.filter(t=>t.due_date===x);return l.length?diaH(x)+l.map(tRow).join(''):''}).join(''):vazio('Nenhuma tarefa nesta semana.'),'data-zpage="tarefas"',tk.length?'md-tem':'');
   const C=(S.content||[]).filter(c=>c.stage!=='publicado'),n=s=>C.filter(c=>c.stage===s).length;
@@ -634,6 +634,12 @@ function meuDia(){
 .md-r>span{flex:1;min-width:0}.md-r small{display:block;font-size:12px;color:var(--tx3)}.md-r small.neg{color:var(--neg)}
 .md-k{cursor:pointer}.md-k:hover{background:var(--s2)}
 .md-dia{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3);padding:10px 2px 4px}.md-dia span{font-weight:400;opacity:.7}.md-dia.hj{color:#d98e55}
+.md-ag{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.md-ag-d{width:52px;flex:none;align-self:flex-start;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;border-radius:12px;border:1px solid #d98e5566}
+.md-ag-d span{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3)}.md-ag-d b{font-size:22px;font-weight:600;line-height:1}
+.md-ag.hj .md-ag-d{background:#d98e55;border-color:#d98e55;color:#17130f}.md-ag.hj .md-ag-d span{color:#17130f}
+.md-ag-l{flex:1;min-width:0}.md-ag-l>small{display:block;font-size:13px;font-weight:700;color:#d98e55;margin-bottom:2px}
+.md-ag-e{font-size:15px;font-weight:600;padding:3px 0;border-radius:6px}.md-ag-e small{display:block;font-size:12px;font-weight:400;color:var(--tx3)}.md-ag-e i{font-style:normal}
 .md-nada{font-size:12.5px;color:var(--tx3);padding:4px 2px 2px}
 .md-big{font-size:28px;font-weight:600;margin:2px 0 8px}
 .md-n{display:flex;gap:18px;margin:2px 0 10px}.md-n b{display:block;font-size:24px;font-weight:600}.md-n small{font-size:11px;color:var(--tx3)}
