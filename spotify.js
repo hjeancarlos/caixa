@@ -73,7 +73,7 @@ async function spGrava(m){
   await api('/rest/v1/settings?on_conflict=owner_id,key',{m:'POST',b:{key:'musica',value:JSON.stringify(m)},h:{Prefer:'resolution=merge-duplicates,return=minimal'}});
 }
 async function spNova(){
-  if(spBusy)return;spBusy=true;spErro='';spDesenha();
+  if(spBusy)return;spBusy=true;if(spPop){spPop.remove();spPop=null}spErro='';spDesenha();
   try{const f=await spSorteia();await spGrava({dia:today(),faixa:f,curtiu:false,vistas:[f.id].concat((S.musica&&S.musica.vistas)||[]).slice(0,400)})}
   catch(e){spErro=e.message}
   spBusy=false;spDesenha();
@@ -92,26 +92,24 @@ function musicaMiolo(){
     if(!spBusy&&!spErro&&S.vidaOk)setTimeout(spNova,0);
     return spErro?`${aviso}<button class="md-mu-b" data-sp="outra">Tentar de novo</button>`:'<small class="md-mu-e">Sorteando a música de hoje…</small>';
   }
-  const f=m.faixa,link='https://open.spotify.com/track/'+encodeURIComponent(f.id),toca=spTocando&&spUri==='spotify:track:'+f.id;
-  spCarrega('spotify:track:'+f.id);
+  const f=m.faixa,link='https://open.spotify.com/track/'+encodeURIComponent(f.id);
   return `<div class="md-gl">${f.capa?`<img src="${esc(f.capa)}" alt="">`:''}
   <a href="${link}" target="_blank" rel="noopener" title="Abrir no Spotify: ${esc(f.nome)} · ${esc(f.artista)}"><b>${esc(f.nome)}</b><small>${esc(f.artista)}</small></a>
-  <div class="md-mu-a"><button data-sp="tocar" title="${toca?'Pausar':'Tocar'}">${toca?'❚❚':'▶'}</button><button data-sp="curtir" title="${m.curtiu?'Já está nas curtidas':'Curti'}" class="${m.curtiu?'on':''}">${m.curtiu?'♥':'♡'}</button><button data-sp="outra" title="Outra" ${spBusy?'disabled':''}>${spBusy?'…':'↻'}</button></div></div>${aviso}`;
+  <div class="md-mu-a"><button data-sp="tocar" title="Abrir o player">▶</button><button data-sp="curtir" title="${m.curtiu?'Já está nas curtidas':'Curti'}" class="${m.curtiu?'on':''}">${m.curtiu?'♥':'♡'}</button><button data-sp="outra" title="Outra" ${spBusy?'disabled':''}>${spBusy?'…':'↻'}</button></div></div>${aviso}`;
 }
-/* o player do Spotify fica fora da tela, no body: redesenhar o Meu dia não corta a música */
-let spCtl=null,spUri='',spTocando=false,spApi=false;
-function spCarrega(uri){
-  if(spUri===uri)return;spUri=uri;spTocando=false;
-  if(spCtl){spCtl.loadUri(uri);return}
-  if(spApi)return;spApi=true;
-  const box=document.createElement('div');box.setAttribute('aria-hidden','true');box.style.cssText='position:fixed;left:-9999px;bottom:0;width:300px;height:80px';
-  const alvo=document.createElement('div');box.appendChild(alvo);document.body.appendChild(box);
-  window.onSpotifyIframeApiReady=A=>A.createController(alvo,{uri:spUri,width:300,height:80},c=>{
-    spCtl=c;c.addListener('playback_update',e=>{const t=!e.data.isPaused;if(t!==spTocando){spTocando=t;spDesenha()}});
-  });
-  const sc=document.createElement('script');sc.src='https://open.spotify.com/embed/iframe-api/v1';sc.async=true;document.body.appendChild(sc);
+/* o player oficial fica no body: fechar só tira da tela (a música continua) e redesenhar o Meu dia não corta o som */
+let spPop=null;
+function spFechar(){if(spPop){spPop.style.left='-9999px';spPop.style.right='auto'}}
+function spTocar(){
+  const m=S.musica,card=document.querySelector('.md-gl');if(!m||!card)return;
+  const id=m.faixa.id,aberto=spPop&&spPop.style.left==='auto'&&spPop.dataset.id===id;
+  if(aberto){spFechar();return}
+  if(!spPop){spPop=document.createElement('div');spPop.className='md-pop';document.body.appendChild(spPop)}
+  if(spPop.dataset.id!==id){spPop.dataset.id=id;spPop.innerHTML=`<iframe title="Player do Spotify" src="https://open.spotify.com/embed/track/${encodeURIComponent(id)}?theme=0" height="80" allow="autoplay; encrypted-media; clipboard-write"></iframe>`}
+  const r=card.getBoundingClientRect();
+  Object.assign(spPop.style,{left:'auto',right:Math.max(8,innerWidth-r.right)+'px',top:(r.top-86)+'px'});
 }
-function spTocar(){if(spCtl)spCtl.togglePlay();else if(S.musica)window.open('https://open.spotify.com/track/'+S.musica.faixa.id,'_blank','noopener')}
+document.addEventListener('click',e=>{if(!e.target.closest('.md-mu,.md-pop'))spFechar()});
 const musicaBox=()=>`<div class="md-mu">${musicaMiolo()}</div>`;
 function spDesenha(){const e=document.querySelector('.md-mu');if(e)e.innerHTML=musicaMiolo()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;({entrar:spEntrar,outra:spNova,curtir:spCurtir,tocar:spTocar})[b.dataset.sp]()});
@@ -128,6 +126,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!
 .md-mu-a{display:flex;flex:none}
 .md-mu button{border:0;background:none;color:#e8eaed;border-radius:99px;min-width:21px;height:22px;padding:0 2px;font-size:11.5px;cursor:pointer}.md-mu button:hover{background:#ffffff1f}.md-mu button.on{color:#d98e55}
 .md-mu button.md-mu-b{background:#10121555;border:1px solid #ffffff1a;backdrop-filter:blur(12px);padding:0 10px}
+.md-pop{position:fixed;left:-9999px;width:300px;height:80px;z-index:50}.md-pop iframe{width:100%;border:0;border-radius:12px;box-shadow:0 8px 24px #0009}
 .md-mu-e{font-size:10.5px;color:#c9ced4;text-shadow:0 1px 3px #000}
 @media(max-width:1800px){.md-so{display:none}}
 @media(max-width:1100px){.md-b>div.md-mu,.md-b:has(>.md-cz)>div.md-mu{display:none}}
