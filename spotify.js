@@ -95,7 +95,7 @@ function musicaMiolo(){
   const f=m.faixa,link='https://open.spotify.com/track/'+encodeURIComponent(f.id),toca=spTocando&&spUri==='spotify:track:'+f.id;
   spCarrega('spotify:track:'+f.id);
   return `<div class="md-gl">${f.capa?`<img src="${esc(f.capa)}" alt="">`:''}
-  <a href="${link}" target="_blank" rel="noopener" title="Abrir no Spotify: ${esc(f.nome)} · ${esc(f.artista)}"><b>${esc(f.nome)}</b><small>${esc(f.artista)}</small><i>Spotify ↗</i></a>
+  <a href="${link}" target="_blank" rel="noopener" title="Abrir no Spotify: ${esc(f.nome)} · ${esc(f.artista)}"><b>${esc(f.nome)}</b><small>${esc(f.artista)}</small></a>
   <div class="md-mu-a"><button data-sp="tocar" title="${toca?'Pausar':'Tocar'}">${toca?'❚❚':'▶'}</button><button data-sp="curtir" title="${m.curtiu?'Já está nas curtidas':'Curti'}" class="${m.curtiu?'on':''}">${m.curtiu?'♥':'♡'}</button><button data-sp="outra" title="Outra" ${spBusy?'disabled':''}>${spBusy?'…':'↻'}</button></div></div>${aviso}`;
 }
 /* o player do Spotify fica fora da tela, no body: redesenhar o Meu dia não corta a música */
@@ -116,19 +116,19 @@ const musicaBox=()=>`<div class="md-mu">${musicaMiolo()}</div>`;
 function spDesenha(){const e=document.querySelector('.md-mu');if(e)e.innerHTML=musicaMiolo()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;({entrar:spEntrar,outra:spNova,curtir:spCurtir,tocar:spTocar})[b.dataset.sp]()});
 (function(){const s=document.createElement('style');s.textContent=`
-.md-b>.md-so,.md-b:has(>.md-cz)>.md-so{position:absolute;margin:0;padding:0;right:220px;top:50%;transform:translateY(-50%);width:270px;display:flex;flex-direction:column;gap:10px}
+.md-b>.md-so,.md-b:has(>.md-cz)>.md-so{position:absolute;margin:0;padding:0;right:220px;top:calc(50% - 55px);width:270px}
 .md-so .md-fr{margin:0;padding:0;border:0;background:none;text-align:right}
 .md-so .md-fr p{margin:0;font:italic 16px/1.35 Georgia,serif;color:#eadfce;text-shadow:0 1px 4px #000}
-.md-mu{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
-.md-gl{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:#ffffff0f;border:1px solid #ffffff1f;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);color:#e8eaed}
-.md-gl img{width:42px;height:42px;border-radius:8px;flex:none}
-.md-gl a{flex:1;min-width:0;color:inherit;text-decoration:none}
+.md-b>div.md-mu,.md-b:has(>.md-cz)>div.md-mu{position:absolute;right:10px;bottom:8px;margin:0;padding:0;width:208px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.md-gl{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:7px;padding:4px 5px 4px 4px;border-radius:11px;background:#10121555;border:1px solid #ffffff1a;backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);color:#e8eaed}
+.md-gl img{width:30px;height:30px;border-radius:7px;flex:none}
+.md-gl a{flex:1;min-width:0;color:inherit;text-decoration:none;line-height:1.25}
 .md-gl a>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.md-gl a b{font-size:12.5px;font-weight:600}.md-gl a small{font-size:11.5px;color:#c9ced4;text-transform:none;letter-spacing:0}.md-gl a i{font-style:normal;font-size:9.5px;color:#a3aab3}
-.md-mu-a{display:flex;gap:1px;flex:none}
-.md-mu button{border:0;background:none;color:#e8eaed;border-radius:99px;min-width:26px;height:26px;padding:0 4px;font-size:13px;cursor:pointer}.md-mu button:hover{background:#ffffff1f}.md-mu button.on{color:#d98e55}
-.md-mu button.md-mu-b{background:#ffffff0f;border:1px solid #ffffff1f;backdrop-filter:blur(14px);padding:0 12px;font-size:12px}
-.md-mu-e{color:#c9ced4;text-shadow:0 1px 3px #000}
-@media(max-width:1800px){.md-b>.md-so,.md-b:has(>.md-cz)>.md-so{right:14px}.md-so .md-fr{display:none}}
-@media(max-width:1100px){.md-b>.md-so,.md-b:has(>.md-cz)>.md-so{display:none}}
+.md-gl a b{font-size:11.5px;font-weight:600}.md-gl a small{font-size:10.5px;color:#c9ced4;text-transform:none;letter-spacing:0}
+.md-mu-a{display:flex;flex:none}
+.md-mu button{border:0;background:none;color:#e8eaed;border-radius:99px;min-width:21px;height:22px;padding:0 2px;font-size:11.5px;cursor:pointer}.md-mu button:hover{background:#ffffff1f}.md-mu button.on{color:#d98e55}
+.md-mu button.md-mu-b{background:#10121555;border:1px solid #ffffff1a;backdrop-filter:blur(12px);padding:0 10px}
+.md-mu-e{font-size:10.5px;color:#c9ced4;text-shadow:0 1px 3px #000}
+@media(max-width:1800px){.md-so{display:none}}
+@media(max-width:1100px){.md-b>div.md-mu,.md-b:has(>.md-cz)>div.md-mu{display:none}}
 `;document.head.appendChild(s)})();
