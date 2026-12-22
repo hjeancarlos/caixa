@@ -88,14 +88,15 @@ async function loadVida(){
     g('/rest/v1/content?select=*&order=created_at&limit=2000'),
     g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200'),
     g('/rest/v1/movies?select=*&order=created_at&limit=2000'),
-    g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback)')]);
+    g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback,musica)')]);
   const conf=k=>((cfg||[]).find(c=>c.key===k)||{}).value||'';
   S.tmdb=conf('tmdb');
+  try{S.musica=JSON.parse(conf('musica')||'null')}catch(e){S.musica=null}
   try{S.payback=JSON.parse(conf('payback')||'null')}catch(e){S.payback=null}
   S.movies=mv||[];
   S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];S.content=c||[];S.board=b||[];
 }
-function vidaClear(){S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.movies=[];S.vidaOk=false}
+function vidaClear(){S.musica=null;S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.movies=[];S.vidaOk=false}
 async function zsave(table,id,body){
   if(id)await api('/rest/v1/'+table+'?id=eq.'+id,{m:'PATCH',b:body,h:{Prefer:'return=minimal'}});
   else await api('/rest/v1/'+table,{m:'POST',b:body,h:{Prefer:'return=minimal'}});
@@ -591,7 +592,7 @@ function meuDia(){
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(v.d)?' · '+esc(filmeDe(v.d).title):''}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
   const dinheiro=card('Horta do mês',MESES[d.getMonth()],horta(agg(ymNow())),'data-zpage="fin"');
   const cofre=card('Cofrinho do Bigode','',cofrinho(),'data-zpage="fin"','md-cof');
-  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}<blockquote class="md-fr"><small>Frase do dia</small><p>${fraseDoDia()}</p></blockquote>${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
+  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}<div class="md-so"><blockquote class="md-fr"><p>${fraseDoDia()}</p></blockquote>${musicaBox()}</div>${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
 .md{grid-row:2/4;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(230px,1.15fr) minmax(200px,1fr);gap:12px;min-height:0;overflow:auto}
@@ -609,9 +610,6 @@ function meuDia(){
 .md-wk button{width:62px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px;border:1px solid #ffffff1f;background:#101215aa}
 .md-wk button{position:relative}.md-mm{position:absolute;top:-11px;right:-9px;width:27px;height:27px;transform:rotate(12deg);filter:drop-shadow(0 2px 3px #0009);pointer-events:none}
 .md-esp{display:flex;justify-content:center;gap:14px;margin:8px 0 0;font-size:11.5px;color:#c9ced4;text-shadow:0 1px 3px #000}.md-wk .md-esp span{font-size:11.5px;text-transform:none;letter-spacing:0;opacity:1}.md-wk .md-esp b{color:#d98e55;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
-.md-b>.md-fr{position:absolute;margin:0;right:250px;top:50%;transform:translateY(-50%);max-width:270px;text-align:right;padding:0;background:none;border:0}
-.md-fr small{display:block}.md-fr p{margin:6px 0 0;font:italic 17px/1.35 Georgia,serif;color:#eadfce;text-shadow:0 1px 4px #000}
-@media(max-width:1800px){.md-b>.md-fr{display:none}}
 .md-wk button:hover{border-color:#d98e55}.md-wk button.hj{background:#d98e55;border-color:#d98e55;color:#17130f}
 .md-wk span{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}.md-wk b{font-size:21px;font-weight:600;line-height:1}
 .md-wk i{display:flex;gap:3px;height:7px}.md-wk u{width:7px;height:7px;border-radius:50%}.md-wk .hj u{box-shadow:0 0 0 1px #17130f}
