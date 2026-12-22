@@ -497,13 +497,30 @@ function mimoDe(iso){
 }
 /* "Já se pagou?": o que entra para a marca quita as despesas do canal, uma fase por vez.
    Lista na tabela settings (chave payback): {desde:'AAAA-MM-DD', itens:[{n,v}]} */
-function paybackBox(){
-  const P=S.payback;if(!P)return '';
+function paybackCalc(){
+  const P=S.payback;if(!P)return null;
   let caixa=sum(S.tx.filter(t=>t.scope==='marca'&&t.type==='entrada'&&t.status==='pago'&&t.tx_date>=P.desde&&!isXfer(t)&&t.category!=='Estorno'));
-  const itens=P.itens.map(i=>{const pg=Math.min(i.v,caixa);caixa-=pg;return{...i,total:i.v,pg}});
-  const tot=itens.reduce((a,i)=>a+i.total,0),pago=itens.reduce((a,i)=>a+i.pg,0),atual=itens.findIndex(i=>i.total-i.pg>0.005);
+  const itens=P.itens.map(i=>{const pg=Math.min(i.v,caixa);caixa-=pg;return{...i,total:i.v,pg,ok:i.v-pg<=0.005}});
+  return{itens,tot:itens.reduce((a,i)=>a+i.total,0),pago:itens.reduce((a,i)=>a+i.pg,0),atual:itens.findIndex(i=>!i.ok)};
+}
+/* cofrinho do Meu dia: enche com a fase atual, o Paçoca cochila na tampa */
+function cofrinho(){
+  const C=paybackCalc();if(!C)return '<div class="emp">Nenhuma conquista na lista ainda.</div>';
+  const f=C.itens[C.atual],p=f?(S.hide?0:f.pg/f.total):1,nome=i=>esc(i.n.replace(/ \(.*/,''));
+  /* moedas empilhadas até o nível (de baixo para cima) */
+  let moedas='';const n=Math.round(p*42);
+  for(let k=0;k<n;k++){const l=k/6|0,x=25+(k%6)*14+(l%2?5:0),y=150-l*13;moedas+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" fill="${k%3?'#cfae78':'#d9bd8b'}" stroke="#8a6a3c" stroke-width="1.2"/>`}
+  const vidro='M28 62h64c0 8 14 12 14 28v54c0 10-8 16-18 16H32c-10 0-18-6-18-16V90c0-16 14-20 14-28z';
+  const pote=`<svg class="cof-p" viewBox="0 0 120 164" aria-hidden="true"><path d="${vidro}" fill="#ffffff0d"/><clipPath id="cofc"><path d="${vidro}"/></clipPath><g clip-path="url(#cofc)">${moedas}</g><path d="${vidro}" fill="none" stroke="#9aa3b5" stroke-width="2.5"/><path d="M23 94v42" stroke="#fff" stroke-opacity=".25" stroke-width="3.5" stroke-linecap="round"/><rect x="24" y="52" width="72" height="12" rx="4" fill="#8a5a36"/>
+  <path d="M34 52c0-17 14-22 30-20 14 1 23 9 23 20z" fill="#d98e55"/><path d="M36 42l-1-18 12 9 9 0 10-9v19c-2 11-28 12-30-1z" fill="#d98e55"/><path d="M42 40q3 3 6 0M56 40q3 3 6 0" stroke="#3a2414" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 45l2 2 2-2" stroke="#3a2414" stroke-width="1.4" fill="none"/><path d="M85 50c12 0 13-9 9-13" stroke="#d98e55" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
+  const frase=!f?'Tudo conquistado. O canal se pagou!':C.pago<=0?'O cofrinho está esperando a primeira moeda.':p<.5?'Cada moeda conta. Já começou!':'Falta pouquinho, bora!';
+  return `<div class="cof">${pote}<div class="cof-t">${f?`<small>Próxima conquista</small><b>${nome(f)}</b><span>faltam ${brl(f.total-f.pg)}</span>`:''}<p>${frase}</p><div class="cof-s">${C.itens.map((i,k)=>`<u class="${i.ok?'ok':k===C.atual?'on':''}" title="${nome(i)}">${i.ok?'✓':'★'}</u>`).join('')}</div></div></div>`;
+}
+function paybackBox(){
+  const C=paybackCalc();if(!C)return '';
+  const{itens,tot,pago,atual}=C;
   return `<div class="pb"><div class="pb-h"><b>Já se pagou?</b><span>${atual<0?'Sim! 🎉':'falta '+brl(tot-pago)}</span></div>${itens.map((i,k)=>{
-    const ok=i.total>0&&i.total-i.pg<=0.005,pc=i.total?i.pg/i.total*100:0;
+    const ok=i.ok,pc=i.total?i.pg/i.total*100:0;
     return `<div class="pb-r ${k===atual?'on':''} ${ok?'ok':''}"><em>${ok?'✓':k+1}</em><span>${esc(i.n)}</span><span class="mono">${brl(i.pg)} / ${brl(i.total)}</span><i style="width:${pc}%"></i></div>`}).join('')}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
@@ -511,6 +528,10 @@ function paybackBox(){
 .pb-r{position:relative;display:flex;gap:8px;align-items:center;padding:4px 2px 6px;font-size:12px;color:var(--tx3);border-bottom:2px solid var(--line)}
 .pb-r em{font-style:normal;width:14px;text-align:center}.pb-r span:nth-child(2){flex:1}.pb-r .mono{font-size:11px}
 .pb-r>i{position:absolute;left:0;bottom:-2px;height:2px;background:var(--pos)}
+.cof{display:flex;align-items:center;gap:22px;height:100%}.cof-p{height:100%;max-height:200px;flex:none}
+.cof-t small{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}.cof-t b{display:block;font-size:22px;font-weight:600}.cof-t span{font-size:14px;color:#d98e55}
+.cof-t p{font-size:13px;color:var(--tx2);margin:10px 0}.cof-s{display:flex;gap:8px}.cof-s u{text-decoration:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;border:1.5px dashed var(--line2);color:var(--tx3)}
+.cof-s u.on{border-color:#d98e55;color:#d98e55}.cof-s u.ok{border:0;background:#cfae78;color:#17130f}
 .pb-r.on{color:var(--tx)}.pb-r.on em{color:#d98e55;font-weight:700}.pb-r.ok em{color:var(--pos)}`;document.head.appendChild(s)})();
 function meuDia(){
   const td=today(),h=new Date().getHours(),d=zdate(td),ok=S.vidaOk;
@@ -549,8 +570,7 @@ function meuDia(){
   const conteudo=card('Conteúdo','esteira',`<div class="md-n">${['ideia','roteiro','gravando','editando','pronto'].map(s=>`<div><b>${n(s)}</b><small>${CST[s]}</small></div>`).join('')}</div>`+(prox.length?prox.map(c=>`<div class="md-r md-k" data-zed="conteudo:${c.id}"><i style="background:var(--ember)"></i><span>${esc(c.title)}<small>${CST[c.stage]}${c.due_date?' · '+zlabel(c.due_date):''}</small></span></div>`).join(''):vazio('Nenhum item na esteira.')),'data-zpage="conteudo"');
   const fim=zadd(td,21),vem=ok?S.events.filter(e=>e.ev_date>fimS&&e.ev_date<=fim).map(e=>({d:e.ev_date,h:e.ev_time,t:e.title,c:KIND[e.kind][1],z:'evento:'+e.id})).concat(S.tasks.filter(t=>!t.done&&t.due_date>fimS&&t.due_date<=fim).map(t=>({d:t.due_date,t:t.title,c:'#9aa86f',z:'tarefa:'+t.id}))).sort((a,b)=>a.d+(a.h||'')<b.d+(b.h||'')?-1:1):[];
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(v.d)?' · '+esc(filmeDe(v.d).title):''}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
-  const m=agg(ymNow()),pc=m.e+m.s>0?Math.max(0,m.e)/(Math.max(0,m.e)+Math.max(0,m.s))*100:0;
-  const dinheiro=card('Dinheiro do mês',MESES[d.getMonth()],`<div class="md-big mono ${m.c>=0?'pos':'neg'}">${brl(m.c)}</div><div class="md-r"><span>Entrou</span><b class="mono pos">${brl(m.e)}</b></div><div class="md-r"><span>Saiu</span><b class="mono neg">${brl(m.s)}</b></div><div class="md-bar"><i style="width:${S.hide?0:pc}%"></i></div>`,'data-zpage="fin"');
+  const dinheiro=card('Cofrinho do Bigode','',cofrinho(),'data-zpage="fin"','md-cof');
   return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
