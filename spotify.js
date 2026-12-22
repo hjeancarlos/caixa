@@ -73,7 +73,7 @@ async function spGrava(m){
   await api('/rest/v1/settings?on_conflict=owner_id,key',{m:'POST',b:{key:'musica',value:JSON.stringify(m)},h:{Prefer:'resolution=merge-duplicates,return=minimal'}});
 }
 async function spNova(){
-  if(spBusy)return;spBusy=true;if(spPop){spPop.remove();spPop=null}spErro='';spDesenha();
+  if(spBusy)return;spBusy=true;if(spPop){spFechar();spPop.remove();spPop=null}spErro='';spDesenha();
   try{const f=await spSorteia();await spGrava({dia:today(),faixa:f,curtiu:false,vistas:[f.id].concat((S.musica&&S.musica.vistas)||[]).slice(0,400)})}
   catch(e){spErro=e.message}
   spBusy=false;spDesenha();
@@ -82,7 +82,7 @@ async function spCurtir(){
   const m=S.musica;if(!m||m.curtiu)return;
   try{await sp('/me/library?uris='+encodeURIComponent('spotify:track:'+m.faixa.id),{method:'PUT'});await spGrava({...m,curtiu:true})}
   catch(e){spErro=e.message}
-  spDesenha();
+  spDesenha();spCoracao();
 }
 function musicaMiolo(){
   const aviso=spErro?`<small class="md-mu-e">${esc(spErro)}</small>`:'';
@@ -99,20 +99,22 @@ function musicaMiolo(){
 }
 /* o player oficial fica no body: fechar só tira da tela (a música continua) e redesenhar o Meu dia não corta o som */
 let spPop=null;
-function spFechar(){if(spPop){spPop.style.left='-9999px';spPop.style.right='auto'}}
+function spFechar(){document.body.classList.remove('sp-aberto');if(spPop){spPop.style.left='-9999px';spPop.style.right='auto'}}
 function spTocar(){
   const m=S.musica,card=document.querySelector('.md-gl');if(!m||!card)return;
-  const id=m.faixa.id,aberto=spPop&&spPop.style.left==='auto'&&spPop.dataset.id===id;
-  if(aberto){spFechar();return}
+  const id=m.faixa.id;
   if(!spPop){spPop=document.createElement('div');spPop.className='md-pop';document.body.appendChild(spPop)}
-  if(spPop.dataset.id!==id){spPop.dataset.id=id;spPop.innerHTML=`<iframe title="Player do Spotify" src="https://open.spotify.com/embed/track/${encodeURIComponent(id)}?theme=0" height="80" allow="autoplay; encrypted-media; clipboard-write"></iframe>`}
+  if(spPop.dataset.id!==id){spPop.dataset.id=id;spPop.innerHTML=`<div class="md-pop-a"><button data-sp="fechar" title="Fechar (a música continua)">✕</button><button data-sp="curtir" title="Curti"></button><button data-sp="outra" title="Outra">↻</button></div><iframe title="Player do Spotify" src="https://open.spotify.com/embed/track/${encodeURIComponent(id)}?theme=0" height="80" allow="autoplay; encrypted-media; clipboard-write"></iframe>`}
+  spCoracao();
   const r=card.getBoundingClientRect();
-  Object.assign(spPop.style,{left:'auto',right:Math.max(8,innerWidth-r.right)+'px',top:(r.top-86)+'px'});
+  Object.assign(spPop.style,{left:'auto',right:Math.max(8,innerWidth-r.right)+'px',top:(r.bottom-80)+'px'});
+  document.body.classList.add('sp-aberto');
 }
+function spCoracao(){const b=spPop&&spPop.querySelector('[data-sp=curtir]');if(b){const c=S.musica&&S.musica.curtiu;b.textContent=c?'♥':'♡';b.className=c?'on':''}}
 document.addEventListener('click',e=>{if(!e.target.closest('.md-mu,.md-pop'))spFechar()});
 const musicaBox=()=>`<div class="md-mu">${musicaMiolo()}</div>`;
 function spDesenha(){const e=document.querySelector('.md-mu');if(e)e.innerHTML=musicaMiolo()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;({entrar:spEntrar,outra:spNova,curtir:spCurtir,tocar:spTocar})[b.dataset.sp]()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;({entrar:spEntrar,outra:spNova,curtir:spCurtir,tocar:spTocar,fechar:spFechar})[b.dataset.sp]()});
 (function(){const s=document.createElement('style');s.textContent=`
 .md-b>.md-so,.md-b:has(>.md-cz)>.md-so{position:absolute;margin:0;padding:0;right:220px;top:calc(50% - 55px);width:270px}
 .md-so .md-fr{margin:0;padding:0;border:0;background:none;text-align:right}
@@ -126,7 +128,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!
 .md-mu-a{display:flex;flex:none}
 .md-mu button{border:0;background:none;color:#e8eaed;border-radius:99px;min-width:21px;height:22px;padding:0 2px;font-size:11.5px;cursor:pointer}.md-mu button:hover{background:#ffffff1f}.md-mu button.on{color:#d98e55}
 .md-mu button.md-mu-b{background:#10121555;border:1px solid #ffffff1a;backdrop-filter:blur(12px);padding:0 10px}
-.md-pop{position:fixed;left:-9999px;width:300px;height:80px;z-index:50}.md-pop iframe{width:100%;border:0;border-radius:12px;box-shadow:0 8px 24px #0009}
+.md-pop{position:fixed;left:-9999px;display:flex;align-items:stretch;gap:4px;height:80px;z-index:50}.md-pop iframe{width:270px;border:0;border-radius:12px}
+.md-pop-a{display:flex;flex-direction:column;justify-content:space-between;padding:3px;border-radius:11px;background:#101215aa;border:1px solid #ffffff1a;backdrop-filter:blur(12px)}
+.md-pop-a button{border:0;background:none;color:#e8eaed;border-radius:99px;width:22px;height:22px;padding:0;font-size:12px;cursor:pointer}.md-pop-a button:hover{background:#ffffff1f}.md-pop-a button.on{color:#d98e55}
+.sp-aberto .md-mu{visibility:hidden}
 .md-mu-e{font-size:10.5px;color:#c9ced4;text-shadow:0 1px 3px #000}
 @media(max-width:1800px){.md-so{display:none}}
 @media(max-width:1100px){.md-b>div.md-mu,.md-b:has(>.md-cz)>div.md-mu{display:none}}
