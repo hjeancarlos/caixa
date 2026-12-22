@@ -113,3 +113,16 @@ create policy "dono_movies" on public.movies for all to authenticated using (own
 grant select, insert, update, delete on public.movies to authenticated;
 revoke all on public.movies from anon;
 notify pgrst, 'reload schema';
+
+-- BigoFlix: capa e informações (TMDB) e configurações do dono
+alter table public.movies add column if not exists poster text, add column if not exists overview text, add column if not exists runtime int, add column if not exists tmdb_id int;
+create table if not exists public.settings (
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  key text not null, value text not null, primary key (owner_id, key)
+);
+alter table public.settings enable row level security;
+drop policy if exists "dono_settings" on public.settings;
+create policy "dono_settings" on public.settings for all to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+grant select, insert, update, delete on public.settings to authenticated;
+revoke all on public.settings from anon;
+notify pgrst, 'reload schema';
