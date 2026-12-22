@@ -460,7 +460,10 @@ function filmeForm(id){
 `;document.head.appendChild(s)})();
 
 /* ---------- Home "Meu dia" ---------- */
-const CENA='<svg class="md-cena" aria-hidden="true" viewBox="0 0 1180 210" preserveAspectRatio="xMidYMid slice"><rect width="1180" height="210" fill="#1c1d24"/><circle cx="960" cy="70" r="78" fill="#cfae78" opacity=".12"/><circle cx="960" cy="70" r="40" fill="#cfae78"/><g fill="#e8eaed" opacity=".6"><circle cx="640" cy="34" r="2"/><circle cx="740" cy="72" r="1.5"/><circle cx="830" cy="26" r="1.5"/><circle cx="1080" cy="40" r="2"/><circle cx="1130" cy="96" r="1.5"/></g><path d="M440 210C580 130 700 110 840 150S1060 100 1180 120V210Z" fill="#3a2a25"/><path d="M520 210C680 160 820 190 950 155S1120 175 1180 160V210Z" fill="#241d1d"/><g fill="#15171a"><path d="M1030 165v-34l26-20 26 20v34z"/></g><rect x="1048" y="140" width="14" height="14" fill="#d98e55"/><path transform="translate(960 70)" fill="#16191d" d="M0 2C-3 7-12 12-20 7c5 1 8-2 9-5 3-6 9-4 11 0 2-4 8-6 11 0 1 3 4 6 9 5C12 12 3 7 0 2Z"/></svg>';
+/* fundo do banner: uma imagem por período (pasta fundo/) */
+const fundoHora=(h=new Date().getHours())=>h<5||h>=19?'noite':h<12?'manha':h<17?'tarde':'entardecer';
+const fundoUrl=()=>`url('fundo/${fundoHora()}.webp?v=1')`;
+setInterval(()=>{const b=document.querySelector('.md-b');if(b)b.style.backgroundImage=fundoUrl()},60000);
 function meuDia(){
   const td=today(),h=new Date().getHours(),d=zdate(td),ok=S.vidaOk;
   const pay=dueItems().filter(i=>dayDiff(i.date)<=7),late=pay.filter(i=>dayDiff(i.date)<0),payTot=pay.reduce((a,i)=>a+i.amount,0);
@@ -499,12 +502,11 @@ function meuDia(){
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(v.d)?' · '+esc(filmeDe(v.d).title):''}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
   const m=agg(ymNow()),pc=m.e+m.s>0?Math.max(0,m.e)/(Math.max(0,m.e)+Math.max(0,m.s))*100:0;
   const dinheiro=card('Dinheiro do mês',MESES[d.getMonth()],`<div class="md-big mono ${m.c>=0?'pos':'neg'}">${brl(m.c)}</div><div class="md-r"><span>Entrou</span><b class="mono pos">${brl(m.e)}</b></div><div class="md-r"><span>Saiu</span><b class="mono neg">${brl(m.s)}</b></div><div class="md-bar"><i style="width:${S.hide?0:pc}%"></i></div>`,'data-zpage="fin"');
-  return `<div class="md"><header class="md-b">${CENA}<div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}</div>`;
+  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
 .md{grid-row:2/4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(230px,1.15fr) minmax(200px,1fr);gap:12px;min-height:0;overflow:auto}
-.md-b{grid-column:1/-1;position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);color:#e8eaed;display:flex;align-items:center}
-.md-cena{position:absolute;inset:0;width:100%;height:100%}
+.md-b{grid-column:1/-1;position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);color:#e8eaed;display:flex;align-items:center;background:#1c1d24 right center/cover no-repeat}
 .md-b>div{position:relative;padding:0 28px}
 .md-b small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#a3aab3}
 .md-b h1{font-size:34px;font-weight:600;letter-spacing:-.02em;margin:4px 0}.md-b h1 em{font-style:normal;color:#d98e55}
