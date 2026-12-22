@@ -509,10 +509,11 @@ function meuDia(){
 .md-b small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#a3aab3}
 .md-b h1{font-size:34px;font-weight:600;letter-spacing:-.02em;margin:4px 0}.md-b h1 em{font-style:normal;color:#d98e55}
 .md-b .neg{color:#e59485}
- .md-b>.md-cz{position:absolute;right:14px;top:10px;bottom:10px;aspect-ratio:2/3;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;border-radius:12px;border:1px solid #ffffff2e;background:linear-gradient(160deg,#8f3b3b,#15171a 85%);cursor:pointer;overflow:hidden}
+ .md-b>.md-cz{position:absolute;left:14px;top:10px;bottom:10px;aspect-ratio:2/3;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;border-radius:12px;border:1px solid #ffffff2e;background:linear-gradient(160deg,#8f3b3b,#15171a 85%);cursor:pointer;overflow:hidden}
 .md-b>.md-cz.sem{border:2px solid #d98e55;box-shadow:0 0 22px #d98e5566}
 .md-cz small{margin-bottom:auto;font-size:10px;font-weight:700;color:#f0b27f;text-shadow:0 1px 3px #000}.md-cz b{font-size:14px;line-height:1.15}.md-cz span{font-size:11px;color:#c9ced4}.md-cz .btn{margin-top:4px;padding:5px 6px;font-size:11px}
-.md-b>.md-wk{position:absolute;left:47%;top:50%;transform:translate(-50%,-50%);padding:0}
+.md-b>.md-wk{position:absolute;left:max(600px,calc(52% - 241px));top:50%;transform:translateY(-50%);padding:0}
+.md-b:has(>.md-cz)>div{padding-left:calc((clamp(170px,23vh,230px) - 22px)*2/3 + 38px)}
 .md-wk small{display:block;text-align:center;margin-bottom:8px}.md-wk>div{display:flex;gap:8px}
 .md-wk button{width:62px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px;border:1px solid #ffffff1f;background:#101215aa}
 .md-wk button:hover{border-color:#d98e55}.md-wk button.hj{background:#d98e55;border-color:#d98e55;color:#17130f}
