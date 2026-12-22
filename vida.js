@@ -496,18 +496,15 @@ function mimoDe(iso){
   return null;
 }
 /* "Já se pagou?": o que entra para a marca quita as despesas do canal, uma fase por vez.
-   Lista na tabela settings (chave payback): {desde:'AAAA-MM-DD', itens:[{n,v,mensal?:'AAAA-MM-DD'}]} */
+   Lista na tabela settings (chave payback): {desde:'AAAA-MM-DD', itens:[{n,v}]} */
 function paybackBox(){
   const P=S.payback;if(!P)return '';
   let caixa=sum(S.tx.filter(t=>t.scope==='marca'&&t.type==='entrada'&&t.status==='pago'&&t.tx_date>=P.desde&&!isXfer(t)&&t.category!=='Estorno'));
-  const td=today(),itens=P.itens.map(i=>{
-    let v=i.v;
-    if(i.mensal){let m=i.mensal.slice(0,7),n=0;while(m+i.mensal.slice(7)<=td){n++;m=ymAdd(m,1)}v=i.v*n}
-    const pg=Math.min(v,caixa);caixa-=pg;return{...i,total:v,pg}});
+  const itens=P.itens.map(i=>{const pg=Math.min(i.v,caixa);caixa-=pg;return{...i,total:i.v,pg}});
   const tot=itens.reduce((a,i)=>a+i.total,0),pago=itens.reduce((a,i)=>a+i.pg,0),atual=itens.findIndex(i=>i.total-i.pg>0.005);
   return `<div class="pb"><div class="pb-h"><b>Já se pagou?</b><span>${atual<0?'Sim! 🎉':'falta '+brl(tot-pago)}</span></div>${itens.map((i,k)=>{
     const ok=i.total>0&&i.total-i.pg<=0.005,pc=i.total?i.pg/i.total*100:0;
-    return `<div class="pb-r ${k===atual?'on':''} ${ok?'ok':''}"><em>${ok?'✓':k+1}</em><span>${esc(i.n)}</span><span class="mono">${!i.total&&i.mensal?'a partir de '+fdm(i.mensal):brl(i.pg)+' / '+brl(i.total)}</span><i style="width:${pc}%"></i></div>`}).join('')}</div>`;
+    return `<div class="pb-r ${k===atual?'on':''} ${ok?'ok':''}"><em>${ok?'✓':k+1}</em><span>${esc(i.n)}</span><span class="mono">${brl(i.pg)} / ${brl(i.total)}</span><i style="width:${pc}%"></i></div>`}).join('')}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
 .pb{margin-bottom:10px}.pb-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.pb-h b{font-size:13px}.pb-h span{font-size:12px;color:#d98e55}
