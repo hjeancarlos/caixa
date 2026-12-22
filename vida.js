@@ -464,7 +464,7 @@ function filmeForm(id){
 /* ---------- Home "Meu dia" ---------- */
 /* fundo do banner: uma imagem por período (pasta fundo/) */
 const fundoHora=(h=new Date().getHours())=>h<5||h>=19?'noite':h<12?'manha':h<17?'tarde':'entardecer';
-const fundoUrl=()=>`url('fundo/${fundoHora()}.webp?v=1')`;
+const fundoUrl=()=>`url('fundo/${fundoHora()}.webp?v=2')`;
 setInterval(()=>{const b=document.querySelector('.md-b');if(b)b.style.backgroundImage=fundoUrl()},60000);
 /* mimos: enfeite pequeno nos dias especiais da régua da semana */
 const MIMO={
@@ -516,17 +516,23 @@ function cofrinho(){
   const frase=!f?'Tudo conquistado. O canal se pagou!':C.pago<=0?'O cofrinho está esperando a primeira moeda.':p<.5?'Cada moeda conta. Já começou!':'Falta pouquinho, bora!';
   return `<div class="cof">${pote}<div class="cof-t">${f?`<small>Próxima conquista</small><b>${nome(f)}</b><span>faltam ${brl(f.total-f.pg)}</span>`:''}<p>${frase}</p><div class="cof-s">${C.itens.map((i,k)=>`<u class="${i.ok?'ok':k===C.atual?'on':''}" title="${nome(i)}">${i.ok?'✓':'★'}</u>`).join('')}</div></div></div>`;
 }
-/* clima do mês: o mesmo saldo das Finanças, sem cara de cobrança */
-function clima(m){
-  const dif=m.e-m.s,sol='<circle cx="42" cy="36" r="17" fill="#cfae78"/><g stroke="#cfae78" stroke-width="3.5" stroke-linecap="round"><path d="M42 7v7M42 58v7M13 36h7M64 36h7M22 16l5 5M57 51l5 5M62 16l-5 5M27 51l-5 5"/></g>',
-    nuvem=c=>`<path d="M26 66a14 14 0 010-28 20 20 0 0138-4 16 16 0 013 32z" fill="${c}"/>`;
-  const t=!m.e&&!m.s?['Céu limpo','Ainda sem movimento neste mês.',sol]
-    :dif>=0?['Mês de sol','Sobrou um pouco. Aproveita!',sol]
-    :-dif<=m.s*.1?['Sol entre nuvens','Passou só um pouquinho. Dá pra ajeitar.','<g transform="translate(8 -10)">'+sol+'</g>'+nuvem('#9aa3b5')]
-    :['Dia de chuva','Mês mais puxado. Um passo de cada vez.',nuvem('#7d879b')+'<path d="M30 71l-3 8M44 71l-3 8M58 71l-3 8" stroke="#7fa7c9" stroke-width="3.5" stroke-linecap="round"/>'];
-  return `<div class="cl"><div class="cl-t"><svg viewBox="0 0 84 84" aria-hidden="true">${t[2]}</svg><div><b>${t[0]}</b><p>${t[1]}</p></div></div>
+/* horta do mês: cresce com o que sobra; quando falta, é época de regar (a planta nunca murcha) */
+function horta(m){
+  const dif=m.e-m.s,r=m.e>0?dif/m.e:0,f=dif<0||(!m.e&&!m.s)?0:r<.05?1:r<.15?2:3;
+  const folha=(x,y,a,t=1)=>`<path d="M0 0C6-11 20-11 26-2C18 7 6 7 0 0z" fill="#7f9a63" transform="translate(${x} ${y}) rotate(${a}) scale(${t})"/>`;
+  const caule=h=>`<path d="M60 92V${92-h}" stroke="#93ad76" stroke-width="4" stroke-linecap="round"/>`;
+  const planta=[
+    caule(16)+folha(60,78,-30,.6)+folha(60,78,-150,.6)+'<g fill="#7fa7c9"><path d="M88 46q6 9 0 12q-6-3 0-12z"/><path d="M76 58q5 8 0 10q-5-2 0-10z"/></g><path d="M92 20h20v18H92zM92 24L78 36" stroke="#9aa3b5" stroke-width="4" fill="#9aa3b5" stroke-linejoin="round"/>',
+    caule(30)+folha(60,66,-25)+folha(60,72,-155),
+    caule(52)+folha(60,48,-30)+folha(60,58,-150)+folha(60,70,-15,1.2)+folha(60,78,-165,1.2),
+    caule(62)+folha(60,44,-30)+folha(60,54,-150)+folha(60,68,-12,1.2)+folha(60,76,-168,1.2)+'<g fill="#b5493f"><circle cx="42" cy="66" r="7"/><circle cx="80" cy="56" r="7"/><circle cx="70" cy="80" r="6"/></g><circle cx="60" cy="28" r="8" fill="#cfae78"/>'][f];
+  const t=[['Época de regar','Esse mês pediu mais água. A horta se recupera.'],['Brotou!','Já sobrou um pouquinho.'],['Crescendo bonito','Tá sobrando. Segue assim.'],['Dia de colher','Mês farto. Aproveita!']][f];
+  return `<div class="cl"><div class="cl-t"><svg viewBox="0 0 120 120" aria-hidden="true">${planta}<path d="M18 90h84l-8 24H26z" fill="#8a5a36"/><rect x="14" y="86" width="92" height="9" rx="3" fill="#a06c44"/></svg><div><b>${t[0]}</b><p>${t[1]}</p></div></div>
   <div class="cl-v"><div><small>Entrou</small><b class="mono">${brl(m.e)}</b></div><div><small>Foi usado</small><b class="mono">${brl(m.s)}</b></div><div><small>${dif>=0?'Sobrou':'Passou'}</small><b class="mono" style="color:${dif>=0?'var(--pos)':'#cfae78'}">${brl(Math.abs(dif))}</b></div></div></div>`;
 }
+/* frase do dia: troca à meia-noite */
+const FRASES=['Hoje não precisa ser tudo. Só uma coisa.','Feito e simples ganha de perfeito e guardado.','Começa por cinco minutos. Depois você decide.','Um vídeo publicado vale mais que dez na cabeça.','Quem aparece de novo já está na frente.','Seu ritmo também conta.','Canal pequeno também é casa de alguém.','Abre o editor. Só abrir já é o primeiro passo.','Ontem não manda em hoje.','Bebe uma água e faz a próxima coisa.','Devagar, mas no seu caminho.','Um Bigodinho no chat já é gente te escolhendo.','Não compare seu bastidor com o palco dos outros.','Descansar também faz parte do trabalho.','Faz do jeito que dá. Melhora no próximo.','O que você construiu até aqui não some num dia ruim.','Uma live boa começa com você se divertindo.','Pequeno e constante vira grande.','Escolhe uma tarefa e esquece o resto por agora.','Tem coisa que só aparece depois de repetir muito.','Você não está atrasado. Está fazendo.','Joga um pouco por gosto, sem virar conteúdo.','A ideia não precisa estar pronta para começar.','Celebra o que saiu, mesmo que pequeno.','O Paçoca não se preocupa com métrica. Aprende com ele.','Menos aba aberta, mais uma coisa fechada.','Se travar, escreve o texto primeiro e grava depois.','Alguém vai rir de uma coisa sua hoje.','Terminar também é um talento, e dá para treinar.','Hoje é um bom dia para um passo pequeno.','Guarda energia para o que você gosta.'];
+const fraseDoDia=()=>FRASES[Math.round(zdate(today())/864e5)%FRASES.length];
 function paybackBox(){
   const C=paybackCalc();if(!C)return '';
   const{itens,tot,pago,atual}=C;
@@ -543,7 +549,7 @@ function paybackBox(){
 .cof-t small{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}.cof-t b{display:block;font-size:22px;font-weight:600}.cof-t span{font-size:14px;color:#d98e55}
 .cof-t p{font-size:13px;color:var(--tx2);margin:10px 0}.cof-s{display:flex;gap:8px}.cof-s u{text-decoration:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;border:1.5px dashed var(--line2);color:var(--tx3)}
 .cof-s u.on{border-color:#d98e55;color:#d98e55}.cof-s u.ok{border:0;background:#cfae78;color:#17130f}
-.cl{display:flex;flex-direction:column;justify-content:center;gap:18px;height:100%}.cl-t{display:flex;align-items:center;gap:16px}.cl-t svg{width:84px;height:84px;flex:none}.cl-t b{font-size:20px;font-weight:600}.cl-t p{margin:4px 0 0;font-size:13px;color:var(--tx2)}
+.cl{display:flex;flex-direction:column;justify-content:center;gap:18px;height:100%}.cl-t{display:flex;align-items:center;gap:16px}.cl-t svg{width:112px;height:112px;flex:none}.cl-t b{font-size:20px;font-weight:600}.cl-t p{margin:4px 0 0;font-size:13px;color:var(--tx2)}
 .cl-v{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}.cl-v small{display:block;font-size:11px;color:var(--tx3)}.cl-v b{font-size:14px}
 .pb-r.on{color:var(--tx)}.pb-r.on em{color:#d98e55;font-weight:700}.pb-r.ok em{color:var(--pos)}`;document.head.appendChild(s)})();
 function meuDia(){
@@ -583,9 +589,9 @@ function meuDia(){
   const conteudo=card('Conteúdo','esteira',`<div class="md-n">${['ideia','roteiro','gravando','editando','pronto'].map(s=>`<div><b>${n(s)}</b><small>${CST[s]}</small></div>`).join('')}</div>`+(prox.length?prox.map(c=>`<div class="md-r md-k" data-zed="conteudo:${c.id}"><i style="background:var(--ember)"></i><span>${esc(c.title)}<small>${CST[c.stage]}${c.due_date?' · '+zlabel(c.due_date):''}</small></span></div>`).join(''):vazio('Nenhum item na esteira.')),'data-zpage="conteudo"');
   const fim=zadd(td,21),vem=ok?S.events.filter(e=>e.ev_date>fimS&&e.ev_date<=fim).map(e=>({d:e.ev_date,h:e.ev_time,t:e.title,c:KIND[e.kind][1],z:'evento:'+e.id})).concat(S.tasks.filter(t=>!t.done&&t.due_date>fimS&&t.due_date<=fim).map(t=>({d:t.due_date,t:t.title,c:'#9aa86f',z:'tarefa:'+t.id}))).sort((a,b)=>a.d+(a.h||'')<b.d+(b.h||'')?-1:1):[];
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?vem.map(v=>`<div class="md-r md-k" data-zed="${v.z}"><em style="color:${v.c}">${v.d.slice(8)}/${v.d.slice(5,7)}</em><span>${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(v.d)?' · '+esc(filmeDe(v.d).title):''}<small>${WDN[zdate(v.d).getDay()]}${v.h?' · '+esc(v.h):''}</small></span></div>`).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
-  const dinheiro=card('Clima do mês',MESES[d.getMonth()],clima(agg(ymNow())),'data-zpage="fin"');
+  const dinheiro=card('Horta do mês',MESES[d.getMonth()],horta(agg(ymNow())),'data-zpage="fin"');
   const cofre=card('Cofrinho do Bigode','',cofrinho(),'data-zpage="fin"','md-cof');
-  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
+  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}<blockquote class="md-fr"><small>Frase do dia</small><p>${fraseDoDia()}</p></blockquote>${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
 .md{grid-row:2/4;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(230px,1.15fr) minmax(200px,1fr);gap:12px;min-height:0;overflow:auto}
@@ -603,6 +609,9 @@ function meuDia(){
 .md-wk button{width:62px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px;border:1px solid #ffffff1f;background:#101215aa}
 .md-wk button{position:relative}.md-mm{position:absolute;top:-11px;right:-9px;width:27px;height:27px;transform:rotate(12deg);filter:drop-shadow(0 2px 3px #0009);pointer-events:none}
 .md-esp{display:flex;justify-content:center;gap:14px;margin:8px 0 0;font-size:11.5px;color:#c9ced4;text-shadow:0 1px 3px #000}.md-wk .md-esp span{font-size:11.5px;text-transform:none;letter-spacing:0;opacity:1}.md-wk .md-esp b{color:#d98e55;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.md-b>.md-fr{position:absolute;margin:0;right:250px;top:50%;transform:translateY(-50%);max-width:270px;text-align:right;padding:0;background:none;border:0}
+.md-fr small{display:block}.md-fr p{margin:6px 0 0;font:italic 17px/1.35 Georgia,serif;color:#eadfce;text-shadow:0 1px 4px #000}
+@media(max-width:1800px){.md-b>.md-fr{display:none}}
 .md-wk button:hover{border-color:#d98e55}.md-wk button.hj{background:#d98e55;border-color:#d98e55;color:#17130f}
 .md-wk span{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}.md-wk b{font-size:21px;font-weight:600;line-height:1}
 .md-wk i{display:flex;gap:3px;height:7px}.md-wk u{width:7px;height:7px;border-radius:50%}.md-wk .hj u{box-shadow:0 0 0 1px #17130f}
