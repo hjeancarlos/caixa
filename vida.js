@@ -401,17 +401,28 @@ async function tmdbCompletar(btn){
   await refreshAll();if(ok<falta.length)alert((falta.length-ok)+' título(s) não encontrado(s). Abra cada um e use a busca.');
 }
 function filmeCard(m){
-  return `<button class="fx-p" data-zed="filme:${m.id}" title="${esc(m.overview||'')}" style="background:${m.poster?`linear-gradient(180deg,#0000 30%,#0d0e10e6 62%,#0d0e10fa 100%),url('${TIMG}w342${esc(m.poster)}') center/cover`:`linear-gradient(160deg,${fcor(m.genre)},#15171a 85%)`}"><small>${esc(m.genre||m.kind)}</small><b>${esc(m.title)}</b><span>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</span>${m.status==='visto'?`<em>${m.rating?'★'.repeat(m.rating)+'☆'.repeat(5-m.rating):'sem nota'}</em>`:m.session_date&&m.session_date>=today()?`<em>sessão ${fdm(m.session_date)}</em>`:''}</button>`;
+  const sel=m.session_date&&m.session_date>=today()?`<em class="s">${fdm(m.session_date)}</em>`:m.status==='visto'?`<em>${m.rating?'★ '+m.rating:'✓ visto'}</em>`:'';
+  return `<button class="fx-p ${m.poster?'':'nc'}" data-zed="filme:${m.id}" title="${esc(m.title+(m.year?' ('+m.year+')':''))}" style="background:${m.poster?`url('${TIMG}w342${esc(m.poster)}') center/cover`:`linear-gradient(160deg,${fcor(m.genre)},#15171a 85%)`}">${sel}<span><b>${esc(m.title)}</b><small>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</small></span></button>`;
+}
+function fxMedalhas(L){
+  const V=L.filter(m=>m.status==='visto'),g=new Set(V.map(m=>(m.genre||'').split(/[,/]/)[0].trim()).filter(Boolean)).size;
+  return [['🎬','Estreia',V.length,1,'assistir o 1º título'],['🍿','Pipoqueiro',V.length,5,'assistir 5'],['🎞️','Maratonista',V.length,10,'assistir 10'],['🏆','Cinéfilo',V.length,20,'assistir 20'],['🎭','Eclético',g,4,'4 gêneros diferentes'],['⭐','Obra-prima',V.filter(m=>m.rating===5).length,1,'dar 5 estrelas'],['🤝','A pedido',V.filter(m=>m.suggested_by).length,1,'assistir uma indicação']]
+    .map(([i,n,q,meta,d])=>`<div class="fx-md ${q>=meta?'ok':''}" title="${d}"><i>${i}</i><b>${n}</b><small>${q>=meta?'conquistada':q+'/'+meta+' · '+d}</small></div>`).join('');
 }
 function filmesBody(){
-  const L=S.movies||[],datas=flixDatas().slice(0,4),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto');
-  const ses=datas.map(d=>{const m=filmeDe(d);return `<div class="fx-t"><small>Sábado · ${fdm(d)}</small>${m?`<b data-zed="filme:${m.id}">${esc(m.title)}</b><span>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</span>`:`<b class="dim">Sem filme</b><button class="btn sm ghost" data-zsort="${d}">🎲 Sortear da fila</button>`}</div>`.replace('Sábado',WDL[zdate(d).getDay()])}).join('');
-  return `<div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div>
+  const L=S.movies||[],datas=flixDatas().slice(0,5),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto'),f=S.fxf||'todos';
+  const notas=vistos.filter(m=>m.rating),media=notas.length?(notas.reduce((s,m)=>s+m.rating,0)/notas.length).toFixed(1).replace('.',','):'—';
+  const ses=datas.map((d,i)=>{const m=filmeDe(d);return `<button class="fx-o ${i?'':'px'}" ${m?`data-zed="filme:${m.id}"`:`data-zsort="${d}"`}><i style="${m&&m.poster?`background-image:url('${TIMG}w185${esc(m.poster)}')`:''}">${m&&m.poster?'':m?'🎬':'🎲'}</i><b>${m?esc(m.title):'Sortear'}</b><small>${WDL[zdate(d).getDay()].slice(0,3)} · ${fdm(d)}</small></button>`}).join('');
+  const lista=f==='fila'?fila:f==='visto'?vistos:L.slice().sort((a,b)=>(a.status==='visto')-(b.status==='visto'));
+  return `<div class="fx">
+  <div class="fx-h"><div class="fx-st"><div><b>${L.length}</b><small>títulos</small></div><div><b>${fila.length}</b><small>na fila</small></div><div><b>${vistos.length}</b><small>assistidos</small></div><div><b>${media}</b><small>nota média</small></div></div>
+  <div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div></div>
   ${S.tmdb?'':`<div class="fx-k"><b>Ligar a busca automática de capas</b><span>Crie uma chave gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> (uso “Developer”) e cole aqui. Só precisa fazer isso uma vez.</span><input id="tk_in" type="password" autocomplete="off" placeholder="Chave da API"><button class="btn sm" data-ztmdb="chave">Salvar chave</button><div class="err" id="tk_e"></div></div>`}
-  <div class="zgh"><b>Próximas sessões</b></div>${ses?`<div class="fx-s">${ses}</div>`:'<div class="emp">Nenhuma sessão na Agenda. Crie um compromisso com “BIGOFLIX” no título.</div>'}
-  <div class="zgh"><b>Na fila</b><span class="dim">${fila.length}</span></div>${fila.length?`<div class="fx-g">${fila.map(filmeCard).join('')}</div>`:'<div class="emp">Fila vazia.</div>'}
-  <div class="zgh"><b>Já assistidos</b><span class="dim">${vistos.length}</span></div>${vistos.length?`<div class="fx-g">${vistos.map(filmeCard).join('')}</div>`:'<div class="emp">Nada ainda.</div>'}
-  <p class="fx-c">Capas e informações: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (este app usa a API do TMDB, mas não é endossado nem certificado por ele). Onde assistir: JustWatch.</p>`;
+  ${ses?`<div class="fx-os">${ses}</div>`:'<div class="emp">Nenhuma sessão na Agenda. Crie um compromisso com “BIGOFLIX” no título.</div>'}
+  <div class="fx-ms">${fxMedalhas(L)}</div>
+  <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length]].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}</div>
+  ${lista.length?`<div class="fx-g">${lista.map(filmeCard).join('')}</div>`:'<div class="emp">Nada aqui ainda.</div>'}
+  <p class="fx-c">Capas e informações: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (este app usa a API do TMDB, mas não é endossado nem certificado por ele). Onde assistir: JustWatch.</p></div>`;
 }
 async function marcarSessao(d,id){
   if(d)await api('/rest/v1/movies?session_date=eq.'+d+(id?'&id=neq.'+id:''),{m:'PATCH',b:{session_date:null},h:{Prefer:'return=minimal'}});
@@ -456,10 +467,21 @@ function filmeForm(id){
 .fx-s{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .fx-t{background:var(--s2);border:1px solid var(--line);border-top:3px solid var(--ember);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-height:104px}
 .fx-t small{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3)}.fx-t b{font-size:16px}.fx-t b[data-zed]{cursor:pointer}.fx-t span{font-size:12px;color:var(--tx3)}
-.fx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.fx-p{aspect-ratio:2/3;border-radius:14px;border:1px solid var(--line2);padding:14px;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;text-align:left;color:#e8eaed}
-.fx-p:hover{border-color:var(--ember)}
-.fx-p small{margin-bottom:auto;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;opacity:.8}.fx-p b{font-size:17px;line-height:1.2}.fx-p span{font-size:12px;opacity:.75}.fx-p em{font-style:normal;font-size:13px;color:#cfae78}
+.fx{max-width:1180px;margin:0 auto;width:100%}
+.fx-h{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.fx-st{display:flex;gap:30px}.fx-st b{display:block;font-size:26px;font-weight:600;line-height:1.1}.fx-st small{font-size:12px;color:var(--tx3)}
+.fx-os{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 12px}
+.fx-o{width:96px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.fx-o i{width:82px;height:82px;border-radius:50%;background:var(--s2) center/cover;border:2px solid var(--line2);box-shadow:inset 0 0 0 3px var(--bg);display:grid;place-items:center;font-style:normal;font-size:26px}
+.fx-o.px i{border:3px solid var(--ember)}.fx-o:hover i{border-color:var(--ember)}.fx-o b{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-o small{font-size:11px;color:var(--tx3)}
+.fx-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:14px}
+.fx-md{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.fx-md i{grid-row:span 2;font-style:normal;font-size:22px;filter:grayscale(1);opacity:.4}.fx-md b{font-size:12.5px}.fx-md small{font-size:10.5px;color:var(--tx3);line-height:1.25}
+.fx-md.ok{border-color:#cfae7888}.fx-md.ok i{filter:none;opacity:1}
+.fx-tb{display:flex;justify-content:center;gap:34px;border-top:1px solid var(--line);margin-bottom:10px}.fx-tb button{padding:10px 2px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3);border-top:2px solid transparent;margin-top:-1px}.fx-tb button.on{color:var(--tx);border-top-color:var(--ember)}.fx-tb span{opacity:.6}
+.fx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
+.fx-p{position:relative;aspect-ratio:2/3;overflow:hidden;color:#e8eaed;display:flex;align-items:flex-end;text-align:left}
+.fx-p>span{width:100%;padding:28px 10px 10px;background:linear-gradient(#0000,#0d0e10f2 55%);opacity:0;transition:opacity .15s}.fx-p:hover>span,.fx-p:focus-visible>span,.fx-p.nc>span{opacity:1}
+.fx-p b{display:block;font-size:14px;line-height:1.2}.fx-p small{font-size:11.5px;opacity:.75}
+.fx-p em{position:absolute;top:8px;right:8px;font-style:normal;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:#101215dd;color:#cfae78}.fx-p em.s{background:#d98e55;color:#17130f}
 `;document.head.appendChild(s)})();
 
 /* ---------- Home "Meu dia" ---------- */
@@ -553,6 +575,10 @@ function paybackBox(){
 .cl{display:flex;flex-direction:column;justify-content:center;gap:18px;height:100%}.cl-t{display:flex;align-items:center;gap:16px}.cl-t svg{width:112px;height:112px;flex:none}.cl-t b{font-size:20px;font-weight:600}.cl-t p{margin:4px 0 0;font-size:13px;color:var(--tx2)}
 .cl-v{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}.cl-v small{display:block;font-size:11px;color:var(--tx3)}.cl-v b{font-size:14px}
 .pb-r.on{color:var(--tx)}.pb-r.on em{color:#d98e55;font-weight:700}.pb-r.ok em{color:var(--pos)}`;document.head.appendChild(s)})();
+/* tarefa em andamento (só neste navegador) */
+function foco(){try{const f=JSON.parse(localStorage.getItem('tj_foco'));return f&&S.tasks.some(t=>t.id===f.id&&!t.done)?f:null}catch(e){return null}}
+function focoTxt(t){const m=Math.floor((Date.now()-t)/60000);return 'em andamento'+(m?' há '+(m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')):'')}
+setInterval(()=>{document.querySelectorAll('.hj-min').forEach(e=>e.textContent=focoTxt(+e.dataset.t))},30000);
 function meuDia(){
   const td=today(),h=new Date().getHours(),d=zdate(td),ok=S.vidaOk;
   const pay=dueItems().filter(i=>dayDiff(i.date)<=7),late=pay.filter(i=>dayDiff(i.date)<0),payTot=pay.reduce((a,i)=>a+i.amount,0);
@@ -583,8 +609,13 @@ function meuDia(){
   const evS=ok?S.events.filter(e=>e.ev_date>=td&&e.ev_date<=fimS).sort(porHora):[];
   const tkS=ok?S.tasks.filter(t=>!t.done&&t.due_date>td&&t.due_date<=fimS).sort(tcmp):[];
   const agenda=card('Agenda da semana',pl(evS.length,'item','itens'),evS.length?dias.map(x=>{const l=evS.filter(e=>e.ev_date===x);return l.length||x===td?agDia(x,l,td,dias[1]):''}).join(''):vazio('Nada marcado nesta semana.'),'data-zpage="agenda"',ev.length?'md-tem':'');
-  const tRow=t=>`<div class="zrow ${t.done?'dn':t.due_date<=td?'md-hoje':''}"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><div class="zt" data-zed="tarefa:${t.id}">${esc(t.title)}${t.period?`<span class="zper">${PER[t.period]}</span>`:''}${!t.done&&t.due_date<td?`<small class="neg">${zlabel(t.due_date)}</small>`:''}</div></div>`;
-  const tarefas=card('Tarefas da semana',(od?od+' atrasada'+(od>1?'s':'')+' · ':'')+pl(feitas.length,'feita hoje','feitas hoje'),!ok?vidaSetup():tk.length||feitas.length||tkS.length?diaH(td)+(tk.concat(feitas).map(tRow).join('')||'<div class="md-nada">Nada hoje.</div>')+dias.slice(1).map(x=>{const l=tkS.filter(t=>t.due_date===x);return l.length?diaH(x)+l.map(tRow).join(''):''}).join(''):vazio('Nenhuma tarefa nesta semana.'),'data-zpage="tarefas"',tk.length?'md-tem':'');
+  const hojeAb=tk,totH=hojeAb.length+feitas.length,fc=foco();
+  const semData=ok?S.tasks.filter(t=>!t.done&&!t.due_date).sort(tcmp):[];
+  const prox3=tkS.concat(semData);
+  const hRow=(t,feita)=>`<div class="hj-r ${feita?'dn':''} ${fc&&fc.id===t.id?'on':''}"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><div class="zt" data-zed="tarefa:${t.id}">${esc(t.title)}<small>${feita?'feita':fc&&fc.id===t.id?'<span class="hj-min" data-t="'+fc.t+'">'+focoTxt(fc.t)+'</span>':t.due_date?(t.due_date<td?'<span class="neg">'+zlabel(t.due_date)+'</span>':t.due_date===td?(t.period?PER[t.period]:'hoje'):zlabel(t.due_date)):'sem data'}</small></div>${feita?'':fc&&fc.id===t.id?'<button class="hj-b" data-zfoco="">Pausar</button>':`<button class="hj-b go" data-zfoco="${t.id}">Começar</button>`}</div>`;
+  const C_=2*Math.PI*30,pct=totH?feitas.length/totH:0;
+  const anel=`<div class="hj-top"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" class="t"/>${pct?`<circle cx="38" cy="38" r="30" class="p" stroke-dasharray="${C_*pct} ${C_}" transform="rotate(-90 38 38)"/>`:''}<text x="38" y="44" text-anchor="middle">${feitas.length}/${totH}</text></svg><div><b>${!totH?'Dia livre':pct===1?'Tudo feito!':hojeAb.length===1?'Falta 1 tarefa':'Faltam '+hojeAb.length+' tarefas'}</b><small>${!totH?(prox3.length?'Quer adiantar alguma?':'Nada para hoje.'):pct===1?'Pode descansar o bigode.':'Escolha uma e toque em Começar.'}</small></div></div>`;
+  const tarefas=card('Hoje',(od?od+' atrasada'+(od>1?'s':'')+' · ':'')+pl(prox3.length,'depois','depois'),!ok?vidaSetup():anel+hojeAb.map(t=>hRow(t)).join('')+feitas.map(t=>hRow(t,1)).join('')+(prox3.length?'<div class="md-dia">Depois</div>'+prox3.slice(0,4).map(t=>hRow(t)).join(''):''),'data-zpage="tarefas"',hojeAb.length?'md-tem':'');
   const C=(S.content||[]).filter(c=>c.stage!=='publicado'),n=s=>C.filter(c=>c.stage===s).length;
   const prox=C.slice().sort((a,b)=>(a.due_date||'9')<(b.due_date||'9')?-1:1).slice(0,3);
   const conteudo=card('Conteúdo','esteira',`<div class="md-n">${['ideia','roteiro','gravando','editando','pronto'].map(s=>`<div><b>${n(s)}</b><small>${CST[s]}</small></div>`).join('')}</div>`+(prox.length?prox.map(c=>`<div class="md-r md-k" data-zed="conteudo:${c.id}"><i style="background:var(--ember)"></i><span>${esc(c.title)}<small>${CST[c.stage]}${c.due_date?' · '+zlabel(c.due_date):''}</small></span></div>`).join(''):vazio('Nenhum item na esteira.')),'data-zpage="conteudo"');
@@ -645,6 +676,11 @@ function meuDia(){
 .md-n{display:flex;gap:18px;margin:2px 0 10px}.md-n b{display:block;font-size:24px;font-weight:600}.md-n small{font-size:11px;color:var(--tx3)}
 .md-bar{height:10px;border-radius:9px;background:var(--neg);overflow:hidden;margin-top:8px}.md-bar i{display:block;height:100%;background:var(--pos)}
 .md .zt{cursor:pointer}
+.hj-top{display:flex;align-items:center;gap:14px;padding:2px 0 10px}.hj-top svg{width:72px;height:72px;flex:none}.hj-top circle{fill:none;stroke-width:7}.hj-top .t{stroke:var(--s3)}.hj-top .p{stroke:var(--ember);stroke-linecap:round}.hj-top text{fill:var(--tx);font-size:17px;font-weight:600}
+.hj-top b{display:block;font-size:17px}.hj-top small{font-size:12.5px;color:var(--tx3)}
+.hj-r{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}.hj-r .zt{flex:1;min-width:0;font-size:14px}.hj-r .zt small{display:block;font-size:11.5px;color:var(--tx3)}
+.hj-r.on{background:#d98e551f;border-radius:8px}.hj-r.on .zt small{color:var(--ember)}.hj-r.dn .zt{text-decoration:line-through;color:var(--tx3)}.hj-r.dn .zck{background:var(--pos);border-color:var(--pos);color:#15171a}
+.hj-b{flex:none;border:1px solid var(--line2);border-radius:99px;padding:5px 13px;font-size:12px;text-align:center}.hj-b.go{background:#d98e55;border-color:#d98e55;color:#17130f;font-weight:600}
 @media(max-height:1040px){aside{gap:2px!important}.nav{height:35px}}
 @media(max-height:860px){aside{overflow-y:auto!important}.nav{height:32px;flex:none}}
 .md>section{grid-column:span 4}.md>section:nth-of-type(n+4){grid-column:span 3}
@@ -665,13 +701,15 @@ function vidaPage(k){
 
 /* ---------- cliques ---------- */
 document.addEventListener('click',async e=>{
-  const t0=e.target.closest('[data-ztmdb],[data-zsort],[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zcf],[data-zadv],[data-zpl],[data-zvw],[data-zwk]');
+  const t0=e.target.closest('[data-ztmdb],[data-zsort],[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zfoco],[data-zfxf],[data-zcf],[data-zadv],[data-zpl],[data-zvw],[data-zwk]');
   if(!t0)return;const t=t0;const d=t.dataset;
   if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
     if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):k==='conteudo'?contentForm(null):k==='filme'?filmeForm(null):k==='semana'?boardForm(null):noteForm(null)}
     else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='filme'?filmeForm(id):k==='semana'?boardForm(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
+    else if(d.zfoco!==undefined){try{d.zfoco?localStorage.setItem('tj_foco',JSON.stringify({id:d.zfoco,t:Date.now()})):localStorage.removeItem('tj_foco')}catch(e){}render()}
+    else if(d.zfxf){S.fxf=d.zfxf;vredraw()}
     else if(d.znx){const x=S.tasks.find(y=>y.id===d.znx);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{due_date:zadd((x.due_date&&x.due_date>today())?x.due_date:today(),1)},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.ztmdb){d.ztmdb==='chave'?await tmdbSalvarChave():await tmdbCompletar(t)}
     else if(d.zsort){const f=S.movies.filter(m=>m.status==='fila'&&!(m.session_date>=today()));if(!f.length){alert('A fila não tem título livre.');return}const m=f[Math.floor(Math.random()*f.length)];await api('/rest/v1/movies?id=eq.'+m.id,{m:'PATCH',b:{session_date:d.zsort},h:{Prefer:'return=minimal'}});await refreshAll()}
