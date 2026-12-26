@@ -415,19 +415,66 @@ function fxMedalhas(L){
     .map(([i,n,q,meta,d])=>`<div class="fx-md ${q>=meta?'ok':''}" title="${d}"><i>${i}</i><b>${n}</b><small>${q>=meta?'conquistada':q+'/'+meta+' · '+d}</small></div>`).join('');
 }
 function filmesBody(){
-  const L=S.movies||[],datas=flixDatas().slice(0,5),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto'),f=S.fxf||'todos';
+  const L=S.movies||[],datas=flixDatas().slice(0,8),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto'),f=S.fxf||'todos';
   const notas=vistos.filter(m=>m.rating),media=notas.length?(notas.reduce((s,m)=>s+m.rating,0)/notas.length).toFixed(1).replace('.',','):'—';
-  const ses=datas.map((d,i)=>{const m=filmeDe(d);return `<button class="fx-o ${i?'':'px'}" ${m?`data-zed="filme:${m.id}"`:`data-zsort="${d}"`}><i style="${m&&m.poster?`background-image:url('${TIMG}w185${esc(m.poster)}')`:''}">${m&&m.poster?'':m?'🎬':'🎲'}</i><b>${m?esc(m.title):'Sortear'}</b><small>${WDL[zdate(d).getDay()].slice(0,3)} · ${fdm(d)}</small></button>`}).join('');
+  const ses=datas.map((d,i)=>{const m=filmeDe(d),dia=WDL[zdate(d).getDay()].slice(0,3)+' · '+fdm(d);return `<div class="fx-o ${i?'':'px'}"><button class="fx-ob" ${m?`data-zed="filme:${m.id}"`:`data-zsort="${d}"`}><i style="${m&&m.poster?`background-image:url('${TIMG}w185${esc(m.poster)}')`:''}">${m&&m.poster?'':m?'🎬':'🎲'}</i><b>${m?esc(m.title):'Sortear'}</b></button><label class="fx-dt" title="Mudar o dia"><span>${dia} ✎</span><input type="date" data-flixd="${d}" value="${d}" min="${today()}" aria-label="Mudar o dia da sessão"></label><button class="fx-rm" data-flixx="${d}" title="Tirar esta sessão" aria-label="Tirar a sessão de ${fdm(d)}">×</button></div>`}).join('')
+    +`<div class="fx-o fx-nova"><label class="fx-dt" title="Marcar sessão em um dia"><i>+</i><b>Nova sessão</b><small>escolha o dia</small><input type="date" data-flixd="" min="${today()}" aria-label="Dia da nova sessão"></label></div>`;
   const lista=f==='fila'?fila:f==='visto'?vistos:L.slice().sort((a,b)=>(a.status==='visto')-(b.status==='visto'));
   return `<div class="fx">
   <header class="fx-bn"><img class="fx-lg" src="bigoflix.webp" alt="BigoFlix" width="489" height="420"><div class="fx-in"><span>Próximas sessões, fila e o que já foi assistido</span><div class="fx-st"><div><b>${L.length}</b><small>títulos</small></div><div><b>${fila.length}</b><small>na fila</small></div><div><b>${vistos.length}</b><small>assistidos</small></div><div><b>${media}</b><small>nota média</small></div></div><div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div></div></header>
   ${S.tmdb?'':`<div class="fx-k"><b>Ligar a busca automática de capas</b><span>Crie uma chave gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> (uso “Developer”) e cole aqui. Só precisa fazer isso uma vez.</span><input id="tk_in" type="password" autocomplete="off" placeholder="Chave da API"><button class="btn sm" data-ztmdb="chave">Salvar chave</button><div class="err" id="tk_e"></div></div>`}
-  ${ses?`<div class="fx-os">${ses}</div>`:'<div class="emp">Nenhuma sessão na Agenda. Crie um compromisso com “BIGOFLIX” no título.</div>'}
+  <div class="fx-os">${ses}</div>
+  ${fxExtras(L,datas)}
   <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length]].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}<button class="fx-bm ${S.fxm?'ab':''}" data-zfxm="1" aria-expanded="${!!S.fxm}">🏅 Medalhas <span>${(fxMedalhas(L).match(/fx-md ok/g)||[]).length}/7</span></button></div>
   ${S.fxm?`<div class="fx-ms">${fxMedalhas(L)}</div>`:''}
   ${lista.length?`<div class="fx-g">${lista.map(filmeCard).join('')}</div>`:'<div class="emp">Nada aqui ainda.</div>'}
   <p class="fx-c">Capas e informações: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (este app usa a API do TMDB, mas não é endossado nem certificado por ele). Onde assistir: JustWatch.</p></div>`;
 }
+const flixEventos=d=>S.events.filter(e=>/bigoflix/i.test(e.title)&&e.ev_date===d);
+async function mudarSessao(de,para){
+  if(!para||para===de||para<today())return;
+  if(flixDatas().includes(para)){alert('Já existe uma sessão em '+fdm(para)+'.');return vredraw()}
+  const h={Prefer:'return=minimal'};
+  if(de){
+    for(const e of flixEventos(de))await api('/rest/v1/events?id=eq.'+e.id,{m:'PATCH',b:{ev_date:para},h});
+    await api('/rest/v1/movies?session_date=eq.'+de,{m:'PATCH',b:{session_date:para},h});
+  }else await api('/rest/v1/events',{m:'POST',b:{title:'BIGOFLIX (noite de filme)',ev_date:para,ev_time:'20:00',kind:'live'},h});
+  await refreshAll();
+}
+async function tirarSessao(d){
+  if(!confirm('Tirar a sessão de '+fdm(d)+'? O filme volta para a fila.'))return;
+  const h={Prefer:'return=minimal'};
+  for(const e of flixEventos(d))await api('/rest/v1/events?id=eq.'+e.id,{m:'DELETE',h});
+  await api('/rest/v1/movies?session_date=eq.'+d,{m:'PATCH',b:{session_date:null},h});
+  await refreshAll();
+}
+document.addEventListener('click',e=>{
+  const i=e.target.closest('[data-flixd]');if(i){try{i.showPicker()}catch(x){}return}
+  const x=e.target.closest('[data-flixx]');if(x)tirarSessao(x.dataset.flixx).catch(err=>alert(err.message));
+});
+document.addEventListener('change',e=>{const i=e.target.closest('[data-flixd]');if(i)mudarSessao(i.dataset.flixd,i.value).catch(err=>alert(err.message))});
+const so3=()=>{try{return localStorage.getItem('tj_so3')!=='0'}catch(e){return true}};
+const CLIMAS=[['terror','👻 Terror',m=>/terror/i.test(m.genre||'')],['suspense','🔪 Suspense',m=>/thriller|mist[eé]rio|suspense|crime/i.test(m.genre||'')],['fim','☄️ Fim do mundo',m=>/fic|a[cç][aã]o|aventura/i.test(m.genre||'')],['jogo','🎮 De jogo',m=>/jogo/i.test(m.notes||'')],['','🎲 Surpresa',()=>true]];
+async function sortearSessao(d,clima){
+  if(!d){alert('Todas as sessões já têm filme. Crie uma nova sessão.');return}
+  const c=CLIMAS.find(x=>x[0]===(clima||''))||CLIMAS[4];
+  const f=S.movies.filter(m=>m.status==='fila'&&!(m.session_date>=today())&&c[2](m)&&(!so3()||/prime|hbo|disney/i.test(m.streaming||'')));
+  if(!f.length){alert(so3()?'Nenhum título desse clima no Prime, HBO ou Disney. Desmarque o filtro ou busque as capas.':'Nenhum título desse clima na fila.');return}
+  const m=f[Math.floor(Math.random()*f.length)],h={Prefer:'return=minimal'};
+  await api('/rest/v1/movies?session_date=eq.'+d,{m:'PATCH',b:{session_date:null},h});
+  await api('/rest/v1/movies?id=eq.'+m.id,{m:'PATCH',b:{session_date:d},h});
+  await refreshAll();
+}
+function fxExtras(L,datas){
+  const d=datas[0],m=d?filmeDe(d):null,n=d?dayDiff(d):0,livre=datas.find(x=>!filmeDe(x));
+  const vistos=L.filter(x=>x.status==='visto').slice(-8).reverse();
+  const ingresso=`<article class="fx-c3 fx-ing"><h4>Próximo ingresso</h4>${d?`<div class="fx-tk">${m&&m.poster?`<img src="${TIMG}w185${esc(m.poster)}" alt="">`:'<i>🎟️</i>'}<div><b>${m?esc(m.title):'Filme a sortear'}</b><small>${fdm(d)} · ${n===0?'é hoje':n===1?'amanhã':'em '+n+' dias'}</small>${m?`<small>${[m.runtime?m.runtime+' min':'',m.streaming].filter(Boolean).map(esc).join(' · ')}</small><p>${esc(m.overview||'')}</p>`:''}</div></div>`:'<p>Nenhuma sessão marcada.</p>'}</article>`;
+  const clima=`<article class="fx-c3"><h4>Qual o clima?</h4><p>${livre?'Sorteia o filme da sessão de '+fdm(livre)+'.':d?'Troca o filme da sessão de '+fdm(d)+'.':'Crie uma sessão primeiro.'}</p><div class="fx-cl">${CLIMAS.map(([k,r])=>`<button data-clima="${k}" data-dia="${livre||d||''}">${r}</button>`).join('')}</div><label class="fx-so"><input type="checkbox" data-so3 ${so3()?'checked':''}> Só Prime, HBO e Disney</label></article>`;
+  const canhotos=`<article class="fx-c3"><h4>Canhotos guardados</h4>${vistos.length?`<div class="fx-cn">${vistos.map(x=>`<button data-zed="filme:${x.id}"><b>${esc(x.title)}</b><small>${x.rating?'★'.repeat(x.rating):'sem nota'}</small></button>`).join('')}</div>`:'<p>Cada filme assistido vira um canhoto aqui, com a sua nota. O primeiro sai depois da próxima sessão.</p>'}</article>`;
+  return `<div class="fx-3">${ingresso}${clima}${canhotos}</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clima]');if(b)sortearSessao(b.dataset.dia,b.dataset.clima).catch(err=>alert(err.message))});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-so3]');if(c)try{localStorage.setItem('tj_so3',c.checked?'1':'0')}catch(x){}});
 async function marcarSessao(d,id){
   if(d)await api('/rest/v1/movies?session_date=eq.'+d+(id?'&id=neq.'+id:''),{m:'PATCH',b:{session_date:null},h:{Prefer:'return=minimal'}});
 }
@@ -479,7 +526,17 @@ function filmeForm(id){
 .fx-h{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .fx-st{display:flex;gap:30px}.fx-st b{display:block;font-size:26px;font-weight:600;line-height:1.1}.fx-st small{font-size:12px;color:var(--tx3)}
 .fx-os{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 12px;justify-content:safe center}
-.fx-o{width:96px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.fx-o i{width:82px;height:82px;border-radius:50%;background:var(--s2) center/cover;border:2px solid var(--line2);box-shadow:inset 0 0 0 3px var(--bg);display:grid;place-items:center;font-style:normal;font-size:26px}
+.fx-o{width:96px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.fx-o{position:relative}.fx-ob{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;text-align:center}
+.fx-dt{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;margin:0;text-transform:none;letter-spacing:0}.fx-dt span{white-space:nowrap;font-size:11px;color:var(--tx3);padding:2px 6px;border-radius:6px}.fx-dt:hover span{background:var(--s2);color:var(--ember)}
+.fx-dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.fx-rm{position:absolute;top:0;right:4px;width:20px;height:20px;border-radius:50%;background:var(--s2);border:1px solid var(--line2);color:var(--tx2);font-size:13px;line-height:1;opacity:0}.fx-o:hover .fx-rm,.fx-rm:focus-visible{opacity:1}@media(hover:none){.fx-rm{opacity:1}}
+.fx-nova i{border-style:dashed}.fx-nova b{color:var(--tx)}.fx-nova small{white-space:nowrap}
+.fx-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 14px}@media(max-width:900px){.fx-3{grid-template-columns:1fr}}
+.fx-c3{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}.fx-c3 h4{font-size:15px}.fx-c3 p{font-size:12.5px;color:var(--tx3);margin:0}
+.fx-ing{border-style:dashed;border-color:#d98e5588}.fx-tk{display:flex;gap:12px}.fx-tk img{width:74px;border-radius:8px;align-self:flex-start}.fx-tk i{font-style:normal;font-size:34px}.fx-tk div{display:grid;gap:3px;align-content:start;min-width:0}.fx-tk small{font-size:11.5px;color:var(--tx3)}.fx-tk p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fx-cl{display:flex;flex-wrap:wrap;gap:8px}.fx-cl button{padding:8px 12px;border-radius:10px;background:var(--s2);border:1px solid var(--line2);font-size:13px}.fx-cl button:hover{border-color:var(--ember)}
+.fx-so{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:var(--tx2);text-transform:none;letter-spacing:0;font-weight:400}.fx-so input{width:auto;margin:0}
+.fx-cn{display:flex;flex-wrap:wrap;gap:8px}.fx-cn button{display:grid;text-align:left;padding:7px 12px;border-left:3px dashed var(--ember);background:var(--s2);border-radius:6px}.fx-cn b{font-size:12px}.fx-cn small{font-size:11px;color:#f0b27f}.fx-o i{width:82px;height:82px;border-radius:50%;background:var(--s2) center/cover;border:2px solid var(--line2);box-shadow:inset 0 0 0 3px var(--bg);display:grid;place-items:center;font-style:normal;font-size:26px}
 .fx-o.px i{border:3px solid var(--ember)}.fx-o:hover i{border-color:var(--ember)}.fx-o b{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-o small{font-size:11px;color:var(--tx3)}
 .fx-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:14px}
 .fx-md{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.fx-md i{grid-row:span 2;font-style:normal;font-size:22px;filter:grayscale(1);opacity:.4}.fx-md b{font-size:12.5px}.fx-md small{font-size:10.5px;color:var(--tx3);line-height:1.25}
@@ -598,7 +655,7 @@ function meuDia(){
   const resumo=[late.length?'<b class="neg">'+pl(late.length,'conta atrasada','contas atrasadas')+'</b>':pay.length?pl(pay.length,'conta nos próximos 7 dias','contas nos próximos 7 dias'):'nenhuma conta por perto',tk.length?pl(tk.length,'tarefa','tarefas'):'nenhuma tarefa',ev.length?pl(ev.length,'compromisso','compromissos'):'agenda livre'];
   // BigoFlix: cartaz da próxima sessão no canto do banner; ganha destaque na semana dela
   const fxd=ok?flixDatas()[0]:null,fxm=fxd?filmeDe(fxd):null,fxn=fxd?dayDiff(fxd):0;
-  const flix=fxd?`<section class="md-cz ${fxn<=6?'sem':''}" data-zpage="filmes" style="${fxm&&fxm.poster?`background:linear-gradient(180deg,#0000 35%,#0d0e10e6 68%,#0d0e10fa),url('${TIMG}w342${esc(fxm.poster)}') center/cover`:''}"><small>BIGOFLIX</small><b>${fxm?esc(fxm.title):'Sem filme'}</b><span>${fdm(fxd)} · ${fxn===0?'é hoje':fxn===1?'amanhã':'em '+fxn+' dias'}</span>${fxm?'':`<button class="btn sm" data-zsort="${fxd}">🎲 Sortear</button>`}</section>`:'';
+  const flix=fxd?`<section class="md-cz ${fxn<=6?'sem':''} ${fxn===0?'on':''}" data-zpage="filmes" style="${fxm&&fxm.poster?`background:linear-gradient(180deg,#0000 35%,#0d0e10e6 68%,#0d0e10fa),url('${TIMG}w342${esc(fxm.poster)}') center/cover`:''}"><img class="cz-lg" src="bigoflix.webp" alt="BigoFlix"><b>${fxm?esc(fxm.title):'Sem filme'}</b><span>${fdm(fxd)} · ${fxn===0?'é hoje':fxn===1?'amanhã':'em '+fxn+' dias'}</span>${fxm?'':`<button class="btn sm" data-zsort="${fxd}">🎲 Sortear</button>`}</section>`:'';
   const hojeL=ev.map(e=>(e.ev_time?e.ev_time+' ':'')+e.title).concat(tk.map(t=>t.title),pay.filter(i=>dayDiff(i.date)===0).map(i=>'Pagar '+i.label));
   const lembrete=hojeL.length?`<div class="md-av"><b>É HOJE</b>${hojeL.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('')}${hojeL.length>3?`<span>+${hojeL.length-3}</span>`:''}</div>`:'';
   // Régua da semana no banner: os mesmos 7 dias dos quadros de agenda e tarefas
@@ -642,7 +699,15 @@ function meuDia(){
 .md-b .neg{color:#e59485}
  .md-b>.md-cz{position:absolute;left:14px;top:10px;bottom:10px;aspect-ratio:2/3;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;border-radius:12px;border:1px solid #ffffff2e;background:linear-gradient(160deg,#8f3b3b,#15171a 85%);cursor:pointer;overflow:hidden}
 .md-b>.md-cz.sem{border:2px solid #d98e55;box-shadow:0 0 22px #d98e5566}
-.md-cz small{margin-bottom:auto;font-size:10px;font-weight:700;color:#f0b27f;text-shadow:0 1px 3px #000}.md-cz b{font-size:14px;line-height:1.15}.md-cz span{font-size:11px;color:#c9ced4}.md-cz .btn{margin-top:4px;padding:5px 6px;font-size:11px}
+.md-cz .cz-lg{width:86%;height:auto;align-self:center;margin:-2px 0 auto;filter:brightness(.72) saturate(.5) drop-shadow(0 2px 6px #000c);transition:filter .3s}
+.md-cz.sem .cz-lg{filter:brightness(.9) saturate(.8) drop-shadow(0 2px 6px #000c)}
+.md-cz.on .cz-lg{filter:drop-shadow(0 0 10px #ffb04acc) drop-shadow(0 2px 6px #000c);animation:czLuz 1.8s ease-in-out infinite alternate}
+.md-b>.md-cz.on{border-color:#ffc46b;box-shadow:0 0 30px #ffa23a99,inset 0 0 18px #ffa23a55}
+.md-b>.md-cz.on{padding:15px 16px 14px}
+.md-cz.on::before{content:'';position:absolute;inset:2px;pointer-events:none;--l:radial-gradient(circle,#fff6d8 0 2px,#ffb545 3px,#0000 4.5px);background:var(--l) 0 0/14px 8px repeat-x,var(--l) 7px 100%/14px 8px repeat-x,var(--l) 0 7px/8px 14px repeat-y,var(--l) 100% 0/8px 14px repeat-y;animation:czBulbo .7s steps(1) infinite}
+@keyframes czBulbo{50%{background-position:7px 0,0 100%,0 0,100% 7px}}
+@keyframes czLuz{to{filter:drop-shadow(0 0 18px #ffc86b) drop-shadow(0 2px 6px #000c)}}
+@media(prefers-reduced-motion:reduce){.md-cz.on::before,.md-cz.on .cz-lg{animation:none}}.md-cz b{font-size:14px;line-height:1.15}.md-cz span{font-size:11px;color:#c9ced4}.md-cz .btn{margin-top:4px;padding:5px 6px;font-size:11px}
 .md-b>.md-wk{position:absolute;left:max(600px,calc(52% - 241px));top:50%;transform:translateY(-50%);padding:0}
 .md-b:has(>.md-cz)>div{padding-left:calc((clamp(170px,23vh,230px) - 22px)*2/3 + 38px)}
 .md-wk small{display:block;text-align:center;margin-bottom:8px}.md-wk>div{display:flex;gap:8px}
@@ -728,7 +793,7 @@ document.addEventListener('click',async e=>{
     else if(d.zfxf){S.fxf=d.zfxf;vredraw()}
     else if(d.znx){const x=S.tasks.find(y=>y.id===d.znx);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{due_date:zadd((x.due_date&&x.due_date>today())?x.due_date:today(),1)},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.ztmdb){d.ztmdb==='chave'?await tmdbSalvarChave():await tmdbCompletar(t)}
-    else if(d.zsort){const f=S.movies.filter(m=>m.status==='fila'&&!(m.session_date>=today()));if(!f.length){alert('A fila não tem título livre.');return}const m=f[Math.floor(Math.random()*f.length)];await api('/rest/v1/movies?id=eq.'+m.id,{m:'PATCH',b:{session_date:d.zsort},h:{Prefer:'return=minimal'}});await refreshAll()}
+    else if(d.zsort){await sortearSessao(d.zsort)}
     else if(d.zvw){S.zview=d.zvw;vredraw()}
     else if(d.zwk){const td=today();S.zwk=d.zwk==='hoje'?zmonday(td):zadd(S.zwk||zmonday(td),+d.zwk);S.ym=S.zwk.slice(0,7);S.zwkYm=S.ym;vredraw()}
     else if(d.zcf){S.zcf=d.zcf;vredraw()}
