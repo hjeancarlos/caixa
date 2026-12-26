@@ -123,7 +123,7 @@ function vidaBody(k){
   return k==='filmes'?filmesBody():k==='tarefas'?tarefasBody():k==='agenda'?agendaBody():k==='conteudo'?conteudoBody():k==='plano'?planoBody():notasBody();
 }
 function vidaSetup(){
-  return `<div class="zsql"><b>Falta criar as tabelas</b><p class="mut" style="margin:8px 0 14px">Tarefas, Agenda e Notas guardam os dados no mesmo Supabase do Bigo$, só que em tabelas novas. Copie o SQL, cole no SQL Editor do projeto e clique em Run. Depois volte aqui e atualize a página.</p><button class="btn" data-zsql="1">Copiar o SQL</button></div>`;
+  return `<div class="zsql"><b>Falta criar as tabelas</b><p class="mut" style="margin:8px 0 14px">Tarefas, Agenda e Notas guardam os dados no mesmo Supabase do painel, só que em tabelas novas. Copie o SQL, cole no SQL Editor do projeto e clique em Run. Depois volte aqui e atualize a página.</p><button class="btn" data-zsql="1">Copiar o SQL</button></div>`;
 }
 
 /* tarefas */

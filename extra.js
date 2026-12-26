@@ -119,7 +119,7 @@ const TAB=['accounts','transactions','vaults','vault_moves','recurring_bills','i
 async function backup(btn){
   btn.disabled=true;
   try{
-    const out={app:'Bigo$',gerado:new Date().toISOString()};
+    const out={app:'BIGORNA',gerado:new Date().toISOString()};
     for(const t of TAB){out[t]=[];for(let i=0;;i+=1000){const p=await api('/rest/v1/'+t+'?select=*&order=id&limit=1000&offset='+i);out[t].push(...p);if(p.length<1000)break}}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='bigos-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     try{localStorage.setItem('tj_bkp',today())}catch(e){}
@@ -160,7 +160,7 @@ function modalBackup(){
     const r=$('#bk_r'),f=e.target.files[0];if(!f)return;r.textContent='Conferindo…';
     try{
       let arq;try{arq=JSON.parse(await f.text())}catch(_){throw new Error('Esse arquivo não é um backup válido.')}
-      if(!arq||arq.app!=='Bigo$')throw new Error('Esse arquivo não é um backup do Bigo$.');
+      if(!arq||!['BIGORNA','Bigo$'].includes(arq.app))throw new Error('Esse arquivo não é um backup do painel.');
       const F=await faltando(arq);
       if(!F.length){r.textContent='Não falta nada: tudo do arquivo já está no app.';return}
       r.innerHTML=`<b>Backup de ${new Date(arq.gerado).toLocaleDateString('pt-BR')}. Vão voltar:</b>${F.map(([t,L])=>`<div>${L.length} · ${NOMEB[t]}</div>`).join('')}<p class="dim" style="margin:6px 0">Se você apagou algo de propósito depois do backup, isso também volta.</p><button class="btn full" id="bk_ok">Restaurar</button>`;
