@@ -472,7 +472,7 @@ function filmeForm(id){
 .fx-t{background:var(--s2);border:1px solid var(--line);border-top:3px solid var(--ember);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-height:104px}
 .fx-t small{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3)}.fx-t b{font-size:16px}.fx-t b[data-zed]{cursor:pointer}.fx-t span{font-size:12px;color:var(--tx3)}
 .fx{max-width:1180px;margin:0 auto;width:100%}
-.fx-bn{display:flex;align-items:center;gap:28px;min-height:250px;padding:20px 28px;margin-bottom:16px;border-radius:18px;border:1px solid var(--line);background:#1c232b url('fundo/cinema.webp') right center/cover no-repeat;color:#f1ece2}
+.fx-bn{display:flex;align-items:center;gap:28px;min-height:250px;padding:20px 28px;margin-bottom:16px;border-radius:18px;border:1px solid var(--line);background:#150e0a url('fundo/cinema-forja.webp') right center/cover no-repeat;color:#f1ece2}
 .fx-lg{display:block;height:200px;width:auto;flex:none;filter:drop-shadow(0 10px 20px #000a)}
 .fx-in{display:grid;gap:14px;justify-items:start}.fx-in>span{font-size:13px;color:#c9c3b8}.fx-in .fx-st small{color:#aba596}.fx-in .zbar{margin:0}
 @media(max-width:720px){.fx-bn{flex-direction:column;align-items:flex-start;gap:12px;padding:16px}.fx-lg{height:130px}}
