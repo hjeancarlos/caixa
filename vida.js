@@ -420,8 +420,7 @@ function filmesBody(){
   const ses=datas.map((d,i)=>{const m=filmeDe(d);return `<button class="fx-o ${i?'':'px'}" ${m?`data-zed="filme:${m.id}"`:`data-zsort="${d}"`}><i style="${m&&m.poster?`background-image:url('${TIMG}w185${esc(m.poster)}')`:''}">${m&&m.poster?'':m?'🎬':'🎲'}</i><b>${m?esc(m.title):'Sortear'}</b><small>${WDL[zdate(d).getDay()].slice(0,3)} · ${fdm(d)}</small></button>`}).join('');
   const lista=f==='fila'?fila:f==='visto'?vistos:L.slice().sort((a,b)=>(a.status==='visto')-(b.status==='visto'));
   return `<div class="fx">
-  <div class="fx-h"><div class="fx-st"><div><b>${L.length}</b><small>títulos</small></div><div><b>${fila.length}</b><small>na fila</small></div><div><b>${vistos.length}</b><small>assistidos</small></div><div><b>${media}</b><small>nota média</small></div></div>
-  <div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div></div>
+  <header class="fx-bn"><img class="fx-lg" src="bigoflix.webp" alt="BigoFlix" width="489" height="420"><div class="fx-in"><span>Próximas sessões, fila e o que já foi assistido</span><div class="fx-st"><div><b>${L.length}</b><small>títulos</small></div><div><b>${fila.length}</b><small>na fila</small></div><div><b>${vistos.length}</b><small>assistidos</small></div><div><b>${media}</b><small>nota média</small></div></div><div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div></div></header>
   ${S.tmdb?'':`<div class="fx-k"><b>Ligar a busca automática de capas</b><span>Crie uma chave gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> (uso “Developer”) e cole aqui. Só precisa fazer isso uma vez.</span><input id="tk_in" type="password" autocomplete="off" placeholder="Chave da API"><button class="btn sm" data-ztmdb="chave">Salvar chave</button><div class="err" id="tk_e"></div></div>`}
   ${ses?`<div class="fx-os">${ses}</div>`:'<div class="emp">Nenhuma sessão na Agenda. Crie um compromisso com “BIGOFLIX” no título.</div>'}
   <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length]].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}<button class="fx-bm ${S.fxm?'ab':''}" data-zfxm="1" aria-expanded="${!!S.fxm}">🏅 Medalhas <span>${(fxMedalhas(L).match(/fx-md ok/g)||[]).length}/7</span></button></div>
@@ -473,7 +472,10 @@ function filmeForm(id){
 .fx-t{background:var(--s2);border:1px solid var(--line);border-top:3px solid var(--ember);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-height:104px}
 .fx-t small{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3)}.fx-t b{font-size:16px}.fx-t b[data-zed]{cursor:pointer}.fx-t span{font-size:12px;color:var(--tx3)}
 .fx{max-width:1180px;margin:0 auto;width:100%}
-.fx-lg{display:block;height:150px;width:auto;margin:-6px 0 -4px;filter:drop-shadow(0 8px 18px #0008)}
+.fx-bn{display:flex;align-items:center;gap:28px;min-height:250px;padding:20px 28px;margin-bottom:16px;border-radius:18px;border:1px solid var(--line);background:#1c232b url('fundo/cinema.webp') right center/cover no-repeat;color:#f1ece2}
+.fx-lg{display:block;height:200px;width:auto;flex:none;filter:drop-shadow(0 10px 20px #000a)}
+.fx-in{display:grid;gap:14px;justify-items:start}.fx-in>span{font-size:13px;color:#c9c3b8}.fx-in .fx-st small{color:#aba596}.fx-in .zbar{margin:0}
+@media(max-width:720px){.fx-bn{flex-direction:column;align-items:flex-start;gap:12px;padding:16px}.fx-lg{height:130px}}
 .fx-h{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .fx-st{display:flex;gap:30px}.fx-st b{display:block;font-size:26px;font-weight:600;line-height:1.1}.fx-st small{font-size:12px;color:var(--tx3)}
 .fx-os{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 12px}
@@ -709,7 +711,7 @@ function vidaShell(){
 function vredraw(){S.page?render():drawView()}
 function vidaPage(k){
   const sub={tarefas:'O que precisa ser feito, por dia e período',agenda:'Lives, vídeos e compromissos, com as contas a vencer',notas:'Ideias de vídeo, links e referências',filmes:'Próximas sessões, fila e o que já foi assistido',conteudo:'Do roteiro à publicação, um item por vídeo, série ou projeto',plano:'Placar semanal e regra de decisão de 31/03'}[k];
-  return `<div class="zph"><h2>${k==='filmes'?'<img class="fx-lg" src="bigoflix.webp" alt="BigoFlix" width="489" height="420">':VT[k]}</h2><span class="dim">${sub}</span></div><div class="zpb">${vidaBody(k)}</div>`;
+  return `${k==='filmes'?'':`<div class="zph"><h2>${VT[k]}</h2><span class="dim">${sub}</span></div>`}<div class="zpb">${vidaBody(k)}</div>`;
 }
 
 /* ---------- cliques ---------- */
