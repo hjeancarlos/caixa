@@ -481,7 +481,7 @@ function render(){
     NAV.map(n=>`<button class="nav ${(S.page?S.page===n[0]:n[0]==='home')?'on':''}" ${VK.includes(n[0])||n[0]==='fin'?`data-zpage="${n[0]}"`:`data-open="${n[0]==='home'?'':n[0]}"`} data-tip="${n[1]}" title="${n[1]}" aria-label="${n[1]}" style="--c:${n[2]}"><svg viewBox="0 0 24 24">${IC[NAVI[n[0]]]}</svg><i style="background:${n[2]}"></i><span class="lb">${n[1]}</span>${n[0]==='fin'&&alertsList().length?`<span class="bd">${alertsList().length}</span>`:''}</button>`).join('')+`<div class="sp"></div><button class="nav" data-zsb="1" data-tip="${S.sbw?'Recolher menu':'Expandir menu'}" aria-label="Recolher ou expandir o menu" style="--c:var(--tx2)"><svg viewBox="0 0 24 24">${S.sbw?'<path d="M15 6l-6 6 6 6"/>':'<path d="M9 6l6 6-6 6"/>'}</svg><span class="lb">Recolher menu</span></button>`;
   const t=agg(S.ym),vt=sum(INV().map(v=>({amount:vaultTotal(v)})));
   const kpi=(k,ic,col,lbl,val,cls)=>`<div class="panel kpi" data-open="${k}" tabindex="0" role="button"><div class="ic" style="background:${col}22;color:${col}">${ic}</div><div style="min-width:0"><small>${lbl}</small><div class="v mono ${cls||''}">${val}</div></div></div>`;
-  let h=`<div class="top"><button class="srch" data-search="1">${ICON.search}<span>Buscar lançamento, conta, cartão…</span><kbd>Ctrl K</kbd></button>
+  let h=`<div class="top"><button class="srch" data-search="1">${ICON.search}<span>Buscar ou anotar qualquer coisa…</span><kbd>Ctrl K</kbd></button>
    <div class="topr">${S.page==='fin'?`<button class="btn ghost sm" data-open="recentes">Lançamentos</button><button class="btn ghost sm" data-open="evol">Relatório do ano</button><button class="btn ghost sm" data-open="fixas">Contas fixas</button>`:''}${S.page?alertPill():''}${('Notification' in window&&Notification.permission==='default')?'<button class="ib" data-notif="1" title="Ativar avisos de vencimento" aria-label="Ativar avisos">🔔</button>':''}<button class="ib" data-eye="1" title="${S.hide?'Mostrar valores':'Ocultar valores'}" aria-label="Ocultar ou mostrar valores">${S.hide?ICON.eyeoff:ICON.eye}</button><button class="ib" data-themet="1" title="Tema claro/escuro" aria-label="Trocar tema">${document.documentElement.dataset.theme==='light'?ICON.moon:ICON.sun}</button>${S.page==='fin'?`<div class="mon"><button data-m="-1" aria-label="Mês anterior">‹</button><span>${ymLabel(S.ym)}</span><button data-m="1" aria-label="Próximo mês">›</button></div>`:''}<button class="ib" id="out" title="Sair" aria-label="Sair" style="width:auto;padding:0 13px;gap:7px;font-size:13px;display:flex;align-items:center">Sair<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div></div>`;
   if(!S.page){h+=meuDia()}else if(S.page!=='fin'){h+=`<div class="zpage ${S.page}">${vidaPage(S.page)}</div>`}else{
   h+=`<div class="kpis">${kpi('kpi:entrada','↑','#7fb08d','Receitas do mês',brl(t.e),'pos')}${kpi('kpi:saida','↓','#d9806f','Despesas do mês',brl(t.s),'neg')}${kpi('kpi:todos','=','#cfae78','Saldo do mês',brl(t.c),t.c>=0?'pos':'neg')}${kpi('contas','▣','#7fa7c9','Saldo em contas',brl(bankTotal()))}${kpi('invest','◆','#7fb08d','Investido',brl(vt))}</div>`;
@@ -894,7 +894,7 @@ async function seed(){
 /* ---------- busca (Ctrl+K) ---------- */
 const norm=t=>String(t??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function openSearch(){
-  $('#sb').innerHTML=`<div class="sbar">${ICON.search}<input id="q" placeholder="Buscar lançamento, conta, cartão, valor…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="qr" id="qr"></div>`;
+  $('#sb').innerHTML=`<div class="sbar">${ICON.search}<input id="q" placeholder="Buscar, ou anotar: gravar short amanhã" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="qr" id="qr"></div>`;
   $('#sm').classList.add('on');const i=$('#q');i.focus();i.oninput=()=>drawSearch(i.value);drawSearch('');
 }
 function closeSearch(){$('#sm').classList.remove('on')}
@@ -1021,5 +1021,6 @@ try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))naviga
   logout();
 })();
 </script>
+<script src="extra.js?v=20261225c"></script>
 </body>
 </html>
