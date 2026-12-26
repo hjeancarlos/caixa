@@ -419,8 +419,8 @@ function filmesBody(){
   <div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div></div>
   ${S.tmdb?'':`<div class="fx-k"><b>Ligar a busca automática de capas</b><span>Crie uma chave gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> (uso “Developer”) e cole aqui. Só precisa fazer isso uma vez.</span><input id="tk_in" type="password" autocomplete="off" placeholder="Chave da API"><button class="btn sm" data-ztmdb="chave">Salvar chave</button><div class="err" id="tk_e"></div></div>`}
   ${ses?`<div class="fx-os">${ses}</div>`:'<div class="emp">Nenhuma sessão na Agenda. Crie um compromisso com “BIGOFLIX” no título.</div>'}
-  <div class="fx-ms">${fxMedalhas(L)}</div>
-  <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length]].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}</div>
+  <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length]].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}<button class="fx-bm ${S.fxm?'ab':''}" data-zfxm="1" aria-expanded="${!!S.fxm}">🏅 Medalhas <span>${(fxMedalhas(L).match(/fx-md ok/g)||[]).length}/7</span></button></div>
+  ${S.fxm?`<div class="fx-ms">${fxMedalhas(L)}</div>`:''}
   ${lista.length?`<div class="fx-g">${lista.map(filmeCard).join('')}</div>`:'<div class="emp">Nada aqui ainda.</div>'}
   <p class="fx-c">Capas e informações: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (este app usa a API do TMDB, mas não é endossado nem certificado por ele). Onde assistir: JustWatch.</p></div>`;
 }
@@ -476,7 +476,7 @@ function filmeForm(id){
 .fx-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:14px}
 .fx-md{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.fx-md i{grid-row:span 2;font-style:normal;font-size:22px;filter:grayscale(1);opacity:.4}.fx-md b{font-size:12.5px}.fx-md small{font-size:10.5px;color:var(--tx3);line-height:1.25}
 .fx-md.ok{border-color:#cfae7888}.fx-md.ok i{filter:none;opacity:1}
-.fx-tb{display:flex;justify-content:center;gap:34px;border-top:1px solid var(--line);margin-bottom:10px}.fx-tb button{padding:10px 2px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3);border-top:2px solid transparent;margin-top:-1px}.fx-tb button.on{color:var(--tx);border-top-color:var(--ember)}.fx-tb span{opacity:.6}
+.fx-tb{display:flex;justify-content:center;gap:34px;border-top:1px solid var(--line);margin-bottom:10px}.fx-tb button{padding:10px 2px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3);border-top:2px solid transparent;margin-top:-1px}.fx-tb button.on{color:var(--tx);border-top-color:var(--ember)}.fx-tb span{opacity:.6}.fx-tb .fx-bm{color:#cfae78}.fx-tb .fx-bm.ab{color:var(--tx)}
 .fx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
 .fx-p{position:relative;aspect-ratio:2/3;overflow:hidden;color:#e8eaed;display:flex;align-items:flex-end;text-align:left}
 .fx-p>span{width:100%;padding:28px 10px 10px;background:linear-gradient(#0000,#0d0e10f2 55%);opacity:0;transition:opacity .15s}.fx-p:hover>span,.fx-p:focus-visible>span,.fx-p.nc>span{opacity:1}
@@ -701,7 +701,7 @@ function vidaPage(k){
 
 /* ---------- cliques ---------- */
 document.addEventListener('click',async e=>{
-  const t0=e.target.closest('[data-ztmdb],[data-zsort],[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zfoco],[data-zfxf],[data-zcf],[data-zadv],[data-zpl],[data-zvw],[data-zwk]');
+  const t0=e.target.closest('[data-ztmdb],[data-zsort],[data-zadd],[data-zed],[data-zpage],[data-zsb],.nav[data-open=""],[data-ztk],[data-znx],[data-zf],[data-zday],[data-ztag],[data-zq],[data-zk],[data-zsql],[data-zfoco],[data-zfxf],[data-zfxm],[data-zcf],[data-zadv],[data-zpl],[data-zvw],[data-zwk]');
   if(!t0)return;const t=t0;const d=t.dataset;
   if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
@@ -709,6 +709,7 @@ document.addEventListener('click',async e=>{
     else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='filme'?filmeForm(id):k==='semana'?boardForm(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.zfoco!==undefined){try{d.zfoco?localStorage.setItem('tj_foco',JSON.stringify({id:d.zfoco,t:Date.now()})):localStorage.removeItem('tj_foco')}catch(e){}render()}
+    else if(d.zfxm){S.fxm=!S.fxm;vredraw()}
     else if(d.zfxf){S.fxf=d.zfxf;vredraw()}
     else if(d.znx){const x=S.tasks.find(y=>y.id===d.znx);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{due_date:zadd((x.due_date&&x.due_date>today())?x.due_date:today(),1)},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.ztmdb){d.ztmdb==='chave'?await tmdbSalvarChave():await tmdbCompletar(t)}
