@@ -5,6 +5,14 @@ let C=null;
 const img=src=>new Promise((ok,no)=>{const i=new Image();if(/^https?:/.test(src))i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(new Error('Não consegui carregar uma imagem.'));i.src=src});
 const dur=n=>n?(n>=60?Math.floor(n/60)+'h '+(n%60?n%60+'min':''):n+'min').trim():'';
 const q=s=>document.querySelector('#cp '+s);
+const FIXOS=['tam','tx','ty','marca'];   // título e logo ficam iguais de um filme para o outro
+const lembrados=()=>{try{return JSON.parse(localStorage.getItem('tj_capa'))||{}}catch(e){return {}}};
+const guardado=(n,val)=>FIXOS.includes(n)&&lembrados()[n]!=null?+lembrados()[n]:val;
+function guardar(){try{localStorage.setItem('tj_capa',JSON.stringify(Object.fromEntries(FIXOS.map(n=>[n,q('[data-r="'+n+'"]').value]))))}catch(e){}}
+function ima(i){   // gruda nos cortes: início, 25%, meio, 75% e fim
+  const a=+i.min,t=+i.max-a,p=(i.value-a)/t,c=Math.round(p*4)/4;
+  if(Math.abs(p-c)<.03)i.value=Math.round(a+c*t);
+}
 
 async function dados(m){
   let id=m.tmdb_id,tipo=m.kind==='filme'?'movie':'tv';
@@ -25,7 +33,7 @@ function texto(d){
   const ficha=[d.ano,d.tempo,d.generos].filter(Boolean).join(' • ')+(d.cert?' | '+(/^\d+$/.test(d.cert)?d.cert+' anos':d.cert==='L'?'Livre':d.cert):'');
   const monta=s=>`🍿✨ O BIGOFLIX está de volta!
 Apaga a luz, prepara a pipoca e vem curtir mais uma sessão de cinema com a galera.
-Toda semana um filme diferente, pra rir, chorar ou se emocionar juntos 💜
+A cada sessão um filme diferente, pra rir, chorar ou se emocionar juntos 💜
 
 ------------------------------------------
 Sinopse:
@@ -59,7 +67,7 @@ function desenha(){
   g.fillStyle=s;g.fillRect(0,0,W,H);
   g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=28;g.shadowOffsetY=10;
   const lh=v('marca'),lw=lh*C.marca.width/C.marca.height;
-  g.drawImage(C.marca,50,(H-lh)/2,lw,lh);
+  g.drawImage(C.marca,110,(H-lh)/2,lw,lh);
   const modo=q('[data-r="titulo"]').value,cx=W*v('tx')/100,cy=H*v('ty')/100,larg=v('tam');
   if(modo==='arte'&&C.arte){
     const a=C.arte,e=Math.min(larg/a.width,H*.7/a.height);
@@ -93,14 +101,15 @@ async function abrir(id){
     C={d,marca,arte,fundo:null};
     const ev=m.session_date&&flixEventos(m.session_date)[0];
     const quando=m.session_date?WDL[zdate(m.session_date).getDay()]+', '+fdm(m.session_date)+(ev&&ev.ev_time?' às '+ev.ev_time.slice(0,5):''):'sem data marcada';
-    const r=(n,l,min,max,val)=>`<label>${l}<input type="range" data-r="${n}" min="${min}" max="${max}" value="${val}"></label>`;
+    const r=(n,l,min,max,val)=>`<label>${l}<span class="cp-tk"><input type="range" data-r="${n}" min="${min}" max="${max}" value="${guardado(n,val)}" data-pad="${val}"></span></label>`;
     o.innerHTML=`<div class="cp-b">
 <div class="mh"><h4>Evento do Discord · ${esc(d.nome)}</h4><button class="xb" data-cpx="fechar" aria-label="Fechar">×</button></div>
-<canvas width="${W}" height="${H}"></canvas>
+<div class="cp-v"><canvas width="${W}" height="${H}"></canvas><div class="cp-z"><span>o que passar daqui pode ser cortado na lista</span></div></div>
+<div class="cp-g"><label><input type="checkbox" data-cpg checked> Mostrar área segura (não sai na imagem)</label><button class="btn sm ghost" data-cpx="padrao">Repor posições padrão</button></div>
 <div class="cp-fd">${d.fundos.map(p=>`<button data-fd="${esc(p)}" style="background-image:url('${TIMG}w300${esc(p)}')" aria-label="Usar esta arte"></button>`).join('')||'<span>O TMDB não tem arte horizontal deste título. Use o botão “Minha imagem”.</span>'}</div>
 <div class="cp-r">
 <label>Título na capa<select data-r="titulo">${d.logo&&arte?'<option value="arte">Logo oficial do filme</option>':''}<option value="texto">Texto</option><option value="nada">Sem título</option></select></label>
-${r('tam','Tamanho do título',250,900,520)}${r('tx','Título ↔',25,85,57)}${r('ty','Título ↕',15,85,50)}
+${r('tam','Tamanho do título',250,900,520)}${r('tx','Título ↔',25,85,61)}${r('ty','Título ↕',15,85,50)}
 ${r('fx','Arte ↔',0,100,50)}${r('fy','Arte ↕',0,100,25)}${r('zoom','Zoom da arte',100,200,100)}${r('marca','Logo BigoFlix',260,600,480)}
 </div>
 <div class="cp-a"><button class="btn" data-cpx="baixar">⬇ Baixar capa</button><label class="btn ghost">Minha imagem<input type="file" accept="image/*" data-cpf hidden></label></div>
@@ -116,6 +125,11 @@ ${r('fx','Arte ↔',0,100,50)}${r('fy','Arte ↕',0,100,25)}${r('zoom','Zoom da 
 async function acao(b){
   const k=b.dataset.cpx;
   if(k==='fechar')return fechar();
+  if(k==='padrao'){
+    document.querySelectorAll('#cp [data-pad]').forEach(i=>i.value=i.dataset.pad);
+    try{localStorage.removeItem('tj_capa')}catch(e){}
+    return desenha();
+  }
   if(k==='baixar'){
     q('canvas').toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);
       a.download='bigoflix-'+C.d.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
@@ -132,8 +146,9 @@ document.addEventListener('click',e=>{
   const f=e.target.closest('[data-fd]');if(f){fundo(f.dataset.fd).catch(x=>alert(x.message));return}
   const b=e.target.closest('[data-cpx]');if(b)acao(b).catch(x=>alert(x.message));
 },true);
-document.addEventListener('input',e=>{if(e.target.matches('#cp [data-r]'))desenha()});
+document.addEventListener('input',e=>{const i=e.target;if(!i.matches('#cp [data-r]'))return;if(i.type==='range'){ima(i);if(FIXOS.includes(i.dataset.r))guardar()}desenha()});
 document.addEventListener('change',e=>{
+  if(e.target.matches('#cp [data-cpg]'))q('.cp-z').hidden=!e.target.checked;
   const i=e.target.closest('#cp [data-cpf]');if(!i||!i.files[0])return;
   const u=URL.createObjectURL(i.files[0]);
   img(u).then(x=>{C.fundo=x;desenha()}).catch(x=>alert(x.message));
@@ -144,7 +159,10 @@ const s=document.createElement('style');s.textContent=`
 #cp{z-index:60}
 .cp-b{width:min(860px,100%);max-height:94vh;overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:18px;padding:16px 18px 20px;display:grid;gap:12px}
 .cp-b .mh{padding:0}
-.cp-b canvas{width:100%;height:auto;border-radius:12px;background:#120c09}
+.cp-v{position:relative;overflow:hidden;border-radius:12px}.cp-v canvas{display:block;width:100%;height:auto;background:#120c09}
+.cp-z{position:absolute;inset:10% 6%;border:1px dashed #fff9;border-radius:4px;box-shadow:0 0 0 999px #0006;pointer-events:none}.cp-z[hidden]{display:none}.cp-z span{position:absolute;right:6px;bottom:3px;font-size:10px;color:#fffc;text-shadow:0 1px 3px #000}
+.cp-g{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cp-g label{display:flex;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;font-size:12px}.cp-g input{width:auto;margin:0}
+.cp-tk{display:block;position:relative;padding:5px 0}.cp-tk::before{content:'';position:absolute;left:7px;right:7px;top:0;bottom:0;background:linear-gradient(90deg,var(--tx3) 2px,transparent 2px) 0 0/calc((100% - 2px) / 4) 100%}.cp-tk input{position:relative;display:block}
 .cp-fd{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;font-size:12px;color:var(--tx3)}
 .cp-fd button{flex:none;width:104px;height:58px;border-radius:8px;background:var(--s2) center/cover;border:2px solid transparent}.cp-fd button.on{border-color:var(--ember)}
 .cp-r{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px}.cp-r label{margin:0}.cp-r input,.cp-r select{width:100%}.cp-r input{padding:0;accent-color:var(--ember)}
