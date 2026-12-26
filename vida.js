@@ -6,6 +6,7 @@ const VT={tarefas:'Tarefas',agenda:'Agenda',notas:'Notas e ideias',conteudo:'Con
 const VK=Object.keys(VT);
 const KIND={live:['Live','#d98e55'],video:['Vídeo','#7fa7c9'],casa:['Casa','#a98bd6'],pessoal:['Pessoal','#9aa86f'],outro:['Outro','#7d8590']};
 const PER={manha:'Manhã',tarde:'Tarde',noite:'Noite'};
+const REP={dia:'todo dia',util:'seg a sex',semana:'toda semana',mes:'todo mês'};
 const PERO={manha:0,tarde:1,noite:2};
 const WDN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
@@ -130,6 +131,7 @@ function taskRow(t,showDay){
   const td=today(),od=!t.done&&t.due_date&&t.due_date<td;
   const meta=[];
   if(showDay&&t.due_date)meta.push(`<span class="${od?'neg':''}">${zlabel(t.due_date)}</span>`);
+  if(t.repetir)meta.push('↻ '+REP[t.repetir]);
   if(t.project)meta.push(esc(t.project));
   meta.push(`<span style="color:${SC[t.scope]?SC[t.scope].c:'inherit'}">${SC[t.scope]?SC[t.scope].n:''}</span>`);
   return `<div class="zrow ${t.done?'dn':''}"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><div class="zt">${esc(t.title)}${t.period?`<span class="zper">${PER[t.period]}</span>`:''}<small>${meta.join(' · ')}</small></div><span style="display:flex;gap:2px;white-space:nowrap">${t.done?'':`<button class="x" data-znx="${t.id}" title="Passar para amanhã">→</button>`}<button class="x" data-zed="tarefa:${t.id}" title="Editar">✎</button></span></div>`;
@@ -161,11 +163,13 @@ function taskForm(id,pre){
   <div class="row2"><div><label>Dia</label><input id="zt_d" type="date" value="${v.due_date||''}"></div><div><label>Período</label><select id="zt_p"><option value="">—</option>${Object.entries(PER).map(([k,l])=>`<option value="${k}" ${v.period===k?'selected':''}>${l}</option>`).join('')}</select></div></div>
   <div class="chips" style="margin:8px 0 0"><button class="chipb" data-zq="0">Hoje</button><button class="chipb" data-zq="1">Amanhã</button><button class="chipb" data-zq="7">Em 1 semana</button><button class="chipb" data-zq="x">Sem data</button></div>
   <div class="row2"><div><label>Área</label><select id="zt_s">${Object.keys(SC).map(k=>`<option value="${k}" ${(v.scope||'marca')===k?'selected':''}>${SC[k].n}</option>`).join('')}</select></div><div><label>Projeto (opcional)</label><input id="zt_j" list="zt_pl" value="${esc(v.project||'')}" placeholder="Ex.: Arquivos do Velho Oeste"><datalist id="zt_pl">${projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></div></div>
+  <label>Repetir</label><select id="zt_r">${[['','Não repete'],['dia','Todo dia'],['util','Segunda a sexta'],['semana','Toda semana'],['mes','Todo mês']].map(([k,l])=>`<option value="${k}" ${(v.repetir||'')===k?'selected':''}>${l}</option>`).join('')}</select>
   <label>Observação (opcional)</label><textarea id="zt_n" style="min-height:64px">${esc(v.notes||'')}</textarea>
   <div class="err" id="zt_e"></div><div class="acts">${t?`<button class="btn danger" id="zt_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="zt_ok">Salvar</button></div></div>`);
   $('#zt_ok').onclick=async()=>{
     const title=$('#zt_t').value.trim();if(!title){$('#zt_e').textContent='Escreva a tarefa.';return}
-    try{await zsave('tasks',id,{title,due_date:$('#zt_d').value||null,period:$('#zt_p').value||null,scope:$('#zt_s').value,project:$('#zt_j').value.trim()||null,notes:$('#zt_n').value.trim()||null})}catch(err){$('#zt_e').textContent=err.message}};
+    const repetir=$('#zt_r').value||null;
+    try{await zsave('tasks',id,{title,repetir,due_date:$('#zt_d').value||(repetir?today():null),period:$('#zt_p').value||null,scope:$('#zt_s').value,project:$('#zt_j').value.trim()||null,notes:$('#zt_n').value.trim()||null})}catch(err){$('#zt_e').textContent=err.message}};
   if(t)$('#zt_x').onclick=()=>zdelete('tasks',id,'Apagar a tarefa "'+t.title+'"?').catch(err=>{$('#zt_e').textContent=err.message});
 }
 
@@ -301,7 +305,8 @@ function contentForm(id){
   <div class="row2"><div><label>Prioridade</label><select id="zc_p"><option value="">—</option>${opt(CPR,v.priority)}</select></div><div><label>Prazo</label><input id="zc_d" type="date" value="${v.due_date||''}"></div></div>
   <label>Plataformas</label><div class="chips" id="zc_pl" style="margin:6px 0 0">${CPL.map(p=>`<button type="button" class="chipb ${(v.platforms||[]).includes(p)?'on':''}" data-zpl="${p}">${p}</button>`).join('')}</div>
   <label>Link (opcional)</label><input id="zc_l" value="${esc(v.link||'')}" placeholder="https://">
-  <label>Notas</label><textarea id="zc_n" style="min-height:90px">${esc(v.notes||'')}</textarea>
+  <label>Roteiro / notas</label><textarea id="zc_n" style="min-height:130px">${esc(v.notes||'')}</textarea>
+  <button type="button" class="btn ghost sm" data-tele="1" style="margin-top:8px">📜 Abrir no teleprompter</button>
   <div class="err" id="zc_e"></div><div class="acts">${c?`<button class="btn danger" id="zc_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="zc_ok">Salvar</button></div></div>`);
   $('#zc_ok').onclick=async()=>{
     const title=$('#zc_t').value.trim();if(!title){$('#zc_e').textContent='Dê um nome.';return}
@@ -612,7 +617,7 @@ function meuDia(){
   const hojeAb=tk,totH=hojeAb.length+feitas.length,fc=foco();
   const semData=ok?S.tasks.filter(t=>!t.done&&!t.due_date).sort(tcmp):[];
   const prox3=tkS.concat(semData);
-  const hRow=(t,feita)=>`<div class="hj-r ${feita?'dn':''} ${fc&&fc.id===t.id?'on':''}"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><div class="zt" data-zed="tarefa:${t.id}">${esc(t.title)}<small>${feita?'feita':fc&&fc.id===t.id?'<span class="hj-min" data-t="'+fc.t+'">'+focoTxt(fc.t)+'</span>':t.due_date?(t.due_date<td?'<span class="neg">'+zlabel(t.due_date)+'</span>':t.due_date===td?(t.period?PER[t.period]:'hoje'):zlabel(t.due_date)):'sem data'}</small></div>${feita?'':fc&&fc.id===t.id?'<button class="hj-b" data-zfoco="">Pausar</button>':`<button class="hj-b go" data-zfoco="${t.id}">Começar</button>`}</div>`;
+  const hRow=(t,feita)=>`<div class="hj-r ${feita?'dn':''} ${fc&&fc.id===t.id?'on':''}"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><div class="zt" data-zed="tarefa:${t.id}">${esc(t.title)}<small>${feita?'feita':fc&&fc.id===t.id?'<span class="hj-min" data-t="'+fc.t+'">'+focoTxt(fc.t)+'</span>':t.due_date?(t.due_date<td?'<span class="neg">'+zlabel(t.due_date)+'</span>':t.due_date===td?(t.period?PER[t.period]:'hoje'):zlabel(t.due_date)):'sem data'}${t.repetir?' ↻':''}</small></div>${feita?'':fc&&fc.id===t.id?'<button class="hj-b" data-zfoco="">Pausar</button>':`<button class="hj-b go" data-zfoco="${t.id}">Começar</button>`}</div>`;
   const C_=2*Math.PI*30,pct=totH?feitas.length/totH:0;
   const anel=`<div class="hj-top"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" class="t"/>${pct?`<circle cx="38" cy="38" r="30" class="p" stroke-dasharray="${C_*pct} ${C_}" transform="rotate(-90 38 38)"/>`:''}<text x="38" y="44" text-anchor="middle">${feitas.length}/${totH}</text></svg><div><b>${!totH?'Dia livre':pct===1?'Tudo feito!':hojeAb.length===1?'Falta 1 tarefa':'Faltam '+hojeAb.length+' tarefas'}</b><small>${!totH?(prox3.length?'Quer adiantar alguma?':'Nada para hoje.'):pct===1?'Pode descansar o bigode.':'Escolha uma e toque em Começar.'}</small></div></div>`;
   const tarefas=card('Hoje',(od?od+' atrasada'+(od>1?'s':'')+' · ':'')+pl(prox3.length,'depois','depois'),!ok?vidaSetup():anel+hojeAb.map(t=>hRow(t)).join('')+feitas.map(t=>hRow(t,1)).join('')+(prox3.length?'<div class="md-dia">Depois</div>'+prox3.slice(0,4).map(t=>hRow(t)).join(''):''),'data-zpage="tarefas"',hojeAb.length?'md-tem':'');

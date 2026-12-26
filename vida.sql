@@ -126,3 +126,33 @@ create policy "dono_settings" on public.settings for all to authenticated using 
 grant select, insert, update, delete on public.settings to authenticated;
 revoke all on public.settings from anon;
 notify pgrst, 'reload schema';
+
+-- tarefas que se repetem (25/12/2026)
+alter table public.tasks
+  add column if not exists repetir text check (repetir in ('dia','util','semana','mes')),
+  add column if not exists gerada_de uuid references public.tasks(id) on delete set null;
+create or replace function public.tarefa_repetir() returns trigger language plpgsql security invoker set search_path = public as $$
+declare hoje date := (now() at time zone 'America/Sao_Paulo')::date; base date; prox date; n int := 1;
+begin
+  if new.done and not coalesce(old.done,false) and new.repetir is not null then
+    if exists (select 1 from tasks where gerada_de = new.id) then return new; end if;
+    base := coalesce(new.due_date, hoje);
+    if new.repetir = 'dia' then prox := greatest(base, hoje) + 1;
+    elsif new.repetir = 'util' then
+      prox := greatest(base, hoje) + 1;
+      while extract(isodow from prox) > 5 loop prox := prox + 1; end loop;
+    elsif new.repetir = 'semana' then
+      prox := base + 7; while prox <= hoje loop prox := prox + 7; end loop;
+    else
+      prox := (base + interval '1 month')::date;
+      while prox <= hoje loop n := n + 1; prox := (base + make_interval(months => n))::date; end loop;
+    end if;
+    insert into tasks (owner_id,title,notes,due_date,period,scope,project,repetir,gerada_de)
+    values (new.owner_id,new.title,new.notes,prox,new.period,new.scope,new.project,new.repetir,new.id);
+  elsif not new.done and coalesce(old.done,false) then
+    delete from tasks where gerada_de = new.id and not done;
+  end if;
+  return new;
+end $$;
+drop trigger if exists tarefa_repetir on public.tasks;
+create trigger tarefa_repetir after update of done on public.tasks for each row execute function public.tarefa_repetir();

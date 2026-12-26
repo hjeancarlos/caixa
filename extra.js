@@ -126,6 +126,82 @@ async function backup(btn){
     render();
   }catch(err){falha(new Error('Backup não saiu: '+err.message))}finally{btn.disabled=false}
 }
+/* restaurar: só ACRESCENTA o que falta; nunca altera nem apaga */
+const ORDEM=['accounts','vaults','recurring_bills','transactions','vault_moves','invoice_payments','tasks','events','notes','content','scoreboard','movies'];
+const NOMEB={accounts:'contas e cartões',vaults:'metas e investimentos',recurring_bills:'contas fixas',transactions:'lançamentos',vault_moves:'movimentos das metas',invoice_payments:'faturas pagas',tasks:'tarefas',events:'compromissos',notes:'notas',content:'conteúdos',scoreboard:'semanas do placar',movies:'filmes'};
+async function todos(t,campos){const out=[];for(let i=0;;i+=1000){const p=await api('/rest/v1/'+t+'?select='+campos+'&order=id&limit=1000&offset='+i);out.push(...p);if(p.length<1000)break}return out}
+async function faltando(arq){
+  const res=[];
+  for(const t of ORDEM){
+    const L=Array.isArray(arq[t])?arq[t]:[];if(!L.length)continue;
+    const chave=t==='scoreboard'?'week_start':t==='invoice_payments'?'account_id,invoice_month':'';
+    const atual=await todos(t,'id'+(chave?','+chave:''));
+    const ids=new Set(atual.map(o=>o.id)),ks=chave?new Set(atual.map(o=>chave.split(',').map(c=>o[c]).join('|'))):null;
+    const novos=L.filter(o=>o&&o.id&&!ids.has(o.id)&&!(ks&&ks.has(chave.split(',').map(c=>o[c]).join('|')))).map(o=>{const n={...o};delete n.owner_id;return n});
+    if(novos.length)res.push([t,novos]);
+  }
+  return res;
+}
+async function inserir(t,L){
+  const p='/rest/v1/'+t+'?on_conflict=id',h={Prefer:'resolution=ignore-duplicates,return=minimal'};let falhou=0;
+  for(let i=0;i<L.length;i+=500){const lote=L.slice(i,i+500);
+    try{await api(p,{m:'POST',b:lote,h})}catch(e){for(const o of lote){try{await api(p,{m:'POST',b:o,h})}catch(_){falhou++}}}}
+  return falhou;
+}
+function modalBackup(){
+  openForm(`<div class="mh"><h4>Backup</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
+  <p class="mut" style="margin-bottom:14px">Baixe um arquivo com os seus dados e guarde fora do PC. Comprovantes e chaves de integração não entram.</p>
+  <button class="btn full" id="bk_b" style="margin-top:0">Baixar backup agora</button>
+  <label>Restaurar de um arquivo</label><input id="bk_f" type="file" accept=".json,application/json">
+  <p class="dim" style="font-size:12px;margin-top:6px">Só acrescenta o que estiver faltando. Não altera nem apaga nada.</p>
+  <div id="bk_r" style="margin-top:10px;font-size:13px"></div></div>`);
+  $('#bk_b').onclick=e=>backup(e.currentTarget);
+  $('#bk_f').onchange=async e=>{
+    const r=$('#bk_r'),f=e.target.files[0];if(!f)return;r.textContent='Conferindo…';
+    try{
+      let arq;try{arq=JSON.parse(await f.text())}catch(_){throw new Error('Esse arquivo não é um backup válido.')}
+      if(!arq||arq.app!=='Bigo$')throw new Error('Esse arquivo não é um backup do Bigo$.');
+      const F=await faltando(arq);
+      if(!F.length){r.textContent='Não falta nada: tudo do arquivo já está no app.';return}
+      r.innerHTML=`<b>Backup de ${new Date(arq.gerado).toLocaleDateString('pt-BR')}. Vão voltar:</b>${F.map(([t,L])=>`<div>${L.length} · ${NOMEB[t]}</div>`).join('')}<p class="dim" style="margin:6px 0">Se você apagou algo de propósito depois do backup, isso também volta.</p><button class="btn full" id="bk_ok">Restaurar</button>`;
+      $('#bk_ok').onclick=async ev=>{ev.currentTarget.disabled=true;let ruim=0;
+        try{for(const[t,L]of F)ruim+=await inserir(t,L);await refreshAll();r.textContent=ruim?'Restaurado, mas '+ruim+' item(ns) não entraram.':'Restaurado ✓'}catch(err){r.textContent=err.message}};
+    }catch(err){r.textContent=err.message}
+  };
+}
+
+/* ---------- teleprompter ---------- */
+function teleprompter(titulo,texto){
+  let vel=40,tam=48,rodando=false,pos=0,ult=0,quadro=0;
+  const ler=(k,d)=>{try{return +localStorage.getItem(k)||d}catch(e){return d}},guardar=(k,n)=>{try{localStorage.setItem(k,n)}catch(e){}};
+  vel=ler('tj_tpv',vel);tam=ler('tj_tpt',tam);
+  const d=document.createElement('div');d.id='tp';
+  d.innerHTML=`<div class="tp-s"><div class="tp-t"></div></div><div class="tp-g"></div><div class="tp-b"><button data-t="play">▶ Rolar (espaço)</button><button data-t="ini">⟲ Início</button><button data-t="v-">− devagar</button><span class="v"></span><button data-t="v+">+ rápido</button><button data-t="f-">A−</button><button data-t="f+">A+</button><button data-t="x">Fechar (Esc)</button></div>`;
+  d.querySelector('.tp-t').textContent=texto;d.setAttribute('aria-label','Teleprompter: '+titulo);document.body.appendChild(d);
+  const s=d.querySelector('.tp-s'),t=d.querySelector('.tp-t');
+  const pinta=()=>{t.style.fontSize=tam+'px';d.querySelector('.v').textContent='velocidade '+Math.round(vel/5);d.querySelector('[data-t=play]').textContent=rodando?'❚❚ Pausar (espaço)':'▶ Rolar (espaço)'};
+  const passo=ts=>{if(!rodando)return;if(ult){pos+=vel*(ts-ult)/1000;s.scrollTop=pos;marcarAct();if(s.scrollTop+s.clientHeight>=s.scrollHeight-1){rodando=false;pinta();return}}ult=ts;quadro=requestAnimationFrame(passo)};
+  const faz=a=>{
+    if(a==='play'){rodando=!rodando;cancelAnimationFrame(quadro);if(rodando){pos=s.scrollTop;ult=0;quadro=requestAnimationFrame(passo)}}
+    else if(a==='ini'){pos=0;s.scrollTop=0}
+    else if(a==='v+'||a==='v-'){vel=Math.max(10,Math.min(200,vel+(a==='v+'?5:-5)));guardar('tj_tpv',vel)}
+    else if(a==='f+'||a==='f-'){tam=Math.max(24,Math.min(96,tam+(a==='f+'?4:-4)));guardar('tj_tpt',tam)}
+    else if(a==='x'){rodando=false;cancelAnimationFrame(quadro);removeEventListener('keydown',tecla,true);d.remove();return}
+    pinta();
+  };
+  const tecla=e=>{const a={' ':'play',Escape:'x',ArrowUp:'v-',ArrowDown:'v+',Home:'ini','+':'f+','=':'f+','-':'f-'}[e.key];if(e.ctrlKey||e.metaKey||e.altKey)return;e.stopPropagation();if(a){e.preventDefault();faz(a)}};
+  addEventListener('keydown',tecla,true);
+  s.addEventListener('wheel',()=>setTimeout(()=>{pos=s.scrollTop},60),{passive:true});
+  d.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-t]');if(b){faz(b.dataset.t);b.blur()}};
+  pinta();
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('[data-tele]'))return;
+  const txt=$('#zc_n').value.trim();
+  if(!txt){$('#zc_e').textContent='Escreva o roteiro no campo acima primeiro.';return}
+  teleprompter($('#zc_t').value,txt);
+});
+
 const baseRender=render;
 render=function(){
   baseRender();
@@ -133,14 +209,18 @@ render=function(){
   if(top){
     let u='';try{u=localStorage.getItem('tj_bkp')||''}catch(e){}
     const velho=!u||dayDiff(u)<-30,b=document.createElement('button');
-    b.className='ib xb-k'+(velho?' velho':'');b.title=u?'Baixar backup (último: '+fdm(u)+')':'Baixar backup (nenhum ainda)';b.setAttribute('aria-label',b.title);
+    b.className='ib xb-k'+(velho?' velho':'');b.title=u?'Backup (último: '+fdm(u)+')':'Backup (nenhum ainda)';b.setAttribute('aria-label',b.title);
     b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>';
-    b.onclick=()=>backup(b);top.insertBefore(b,sair&&sair.parentNode===top?sair:null);
+    b.onclick=modalBackup;top.insertBefore(b,sair&&sair.parentNode===top?sair:null);
   }
   perguntar();
 };
 
 addCss(`
+#tp{position:fixed;inset:0;z-index:100;background:#08090a;color:#f4f4f4;display:flex;flex-direction:column}
+.tp-s{flex:1;overflow:auto;padding:0 max(24px,calc(50vw - 480px))}.tp-t{white-space:pre-wrap;line-height:1.5;font-weight:600;padding:32vh 0 75vh}
+.tp-g{position:absolute;left:14px;top:34vh;border:12px solid transparent;border-left-color:var(--ember)}
+.tp-b{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;padding:10px;border-top:1px solid #ffffff1f;font-size:13px}.tp-b button{border:1px solid #ffffff33;border-radius:99px;padding:7px 14px}.tp-b button:hover{border-color:var(--ember)}.tp-b .v{min-width:100px;text-align:center;color:#a3aab3}
 @media(max-width:1700px),(max-height:960px){.md-av{display:none}}
 @media(max-width:1750px){.md-q{gap:5px;flex-wrap:nowrap}.md-q button{padding:7px 9px;font-size:12px;white-space:nowrap}}
 .qx{font-style:normal;color:var(--ember);font-weight:700}
