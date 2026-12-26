@@ -699,11 +699,11 @@ function meuDia(){
 .md-b .neg{color:#e59485}
  .md-b>.md-cz{position:absolute;left:14px;top:10px;bottom:10px;aspect-ratio:2/3;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;border-radius:12px;border:1px solid #ffffff2e;background:linear-gradient(160deg,#8f3b3b,#15171a 85%);cursor:pointer;overflow:hidden}
 .md-b>.md-cz.sem{border:2px solid #d98e55;box-shadow:0 0 22px #d98e5566}
-.md-cz .cz-lg{width:86%;height:auto;align-self:center;margin:-2px 0 auto;filter:brightness(.72) saturate(.5) drop-shadow(0 2px 6px #000c);transition:filter .3s}
+.md-cz .cz-lg{width:46%;height:auto;align-self:flex-start;margin:-5px 0 auto -5px;filter:brightness(.72) saturate(.5) drop-shadow(0 2px 6px #000c);transition:filter .3s}
 .md-cz.sem .cz-lg{filter:brightness(.9) saturate(.8) drop-shadow(0 2px 6px #000c)}
 .md-cz.on .cz-lg{filter:drop-shadow(0 0 10px #ffb04acc) drop-shadow(0 2px 6px #000c);animation:czLuz 1.8s ease-in-out infinite alternate}
 .md-b>.md-cz.on{border-color:#ffc46b;box-shadow:0 0 30px #ffa23a99,inset 0 0 18px #ffa23a55}
-.md-b>.md-cz.on{padding:15px 16px 14px}
+.md-b>.md-cz.on{padding:15px 16px 14px}.md-cz.on .cz-lg{margin:0 0 auto}
 .md-cz.on::before{content:'';position:absolute;inset:2px;pointer-events:none;--l:radial-gradient(circle,#fff6d8 0 2px,#ffb545 3px,#0000 4.5px);background:var(--l) 0 0/14px 8px repeat-x,var(--l) 7px 100%/14px 8px repeat-x,var(--l) 0 7px/8px 14px repeat-y,var(--l) 100% 0/8px 14px repeat-y;animation:czBulbo .7s steps(1) infinite}
 @keyframes czBulbo{50%{background-position:7px 0,0 100%,0 0,100% 7px}}
 @keyframes czLuz{to{filter:drop-shadow(0 0 18px #ffc86b) drop-shadow(0 2px 6px #000c)}}
