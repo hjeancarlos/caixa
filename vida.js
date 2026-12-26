@@ -473,6 +473,7 @@ function filmeForm(id){
 .fx-t{background:var(--s2);border:1px solid var(--line);border-top:3px solid var(--ember);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-height:104px}
 .fx-t small{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3)}.fx-t b{font-size:16px}.fx-t b[data-zed]{cursor:pointer}.fx-t span{font-size:12px;color:var(--tx3)}
 .fx{max-width:1180px;margin:0 auto;width:100%}
+.fx-lg{display:block;height:150px;width:auto;margin:-6px 0 -4px;filter:drop-shadow(0 8px 18px #0008)}
 .fx-h{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .fx-st{display:flex;gap:30px}.fx-st b{display:block;font-size:26px;font-weight:600;line-height:1.1}.fx-st small{font-size:12px;color:var(--tx3)}
 .fx-os{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 12px}
@@ -708,7 +709,7 @@ function vidaShell(){
 function vredraw(){S.page?render():drawView()}
 function vidaPage(k){
   const sub={tarefas:'O que precisa ser feito, por dia e período',agenda:'Lives, vídeos e compromissos, com as contas a vencer',notas:'Ideias de vídeo, links e referências',filmes:'Próximas sessões, fila e o que já foi assistido',conteudo:'Do roteiro à publicação, um item por vídeo, série ou projeto',plano:'Placar semanal e regra de decisão de 31/03'}[k];
-  return `<div class="zph"><h2>${VT[k]}</h2><span class="dim">${sub}</span></div><div class="zpb">${vidaBody(k)}</div>`;
+  return `<div class="zph"><h2>${k==='filmes'?'<img class="fx-lg" src="bigoflix.webp" alt="BigoFlix" width="489" height="420">':VT[k]}</h2><span class="dim">${sub}</span></div><div class="zpb">${vidaBody(k)}</div>`;
 }
 
 /* ---------- cliques ---------- */
