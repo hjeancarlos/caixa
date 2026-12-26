@@ -59,7 +59,7 @@ meuDia=function(){
 const s=document.createElement('style');s.textContent=`
 .md .md-en{grid-column:1/-1;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:14px 26px;padding:12px 18px;flex-wrap:wrap;overflow:visible;border-color:#d98e55aa}
 .md .md-en.ok{border-color:#7fb08d66}
-@media(min-width:1101px){.md:has(>.md-en){grid-template-rows:clamp(170px,23vh,230px) max-content minmax(230px,1.15fr) minmax(200px,1fr)}}
+@media(min-width:1101px){.md:has(>.md-en){grid-template-rows:clamp(170px,23vh,230px) max-content minmax(230px,1fr) minmax(230px,1fr)}}
 .md-en small{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}
 .en-a{display:flex;align-items:center;gap:14px}.en-a svg{width:74px;height:74px;flex:none}
 .en-a circle{fill:none;stroke-width:7}.en-a .t{stroke:var(--s3)}.en-a .p{stroke:var(--pos)}

@@ -631,7 +631,7 @@ function meuDia(){
   return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}<div class="md-so"><blockquote class="md-fr"><p>${fraseDoDia()}</p></blockquote></div>${musicaBox()}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
-.md{grid-row:2/4;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(230px,1.15fr) minmax(200px,1fr);gap:12px;min-height:0;overflow:auto}
+.md{grid-row:2/4;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(250px,1fr) minmax(250px,1fr);gap:12px;min-height:0;overflow:auto}
 .md-b{grid-column:1/-1;position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);color:#e8eaed;display:flex;align-items:center;background:#1c1d24 right center/cover no-repeat}
 .md-b>div{position:relative;padding:0 28px}
 .md-b small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#a3aab3}
@@ -688,7 +688,14 @@ function meuDia(){
 .hj-b{flex:none;border:1px solid var(--line2);border-radius:99px;padding:5px 13px;font-size:12px;text-align:center}.hj-b.go{background:#d98e55;border-color:#d98e55;color:#17130f;font-weight:600}
 @media(max-height:1040px){aside{gap:2px!important}.nav{height:35px}}
 @media(max-height:860px){aside{overflow-y:auto!important}.nav{height:32px;flex:none}}
-.md>section{grid-column:span 4}.md>section:nth-of-type(n+4){grid-column:span 3}
+/* 4 colunas: Hoje alto na esquerda; os outros em pares. Linhas contadas de baixo, para a faixa de inglês poder entrar */
+@media(min-width:1101px){
+.md>section{grid-column:span 3}
+.md>section:nth-of-type(3){grid-area:-3/1/-1/4}
+.md>section:nth-of-type(2){grid-area:-3/4/-2/7}.md>section:nth-of-type(5){grid-area:-2/4/-1/7}
+.md>section:nth-of-type(1){grid-area:-3/7/-2/10}.md>section:nth-of-type(4){grid-area:-2/7/-1/10}
+.md>section:nth-of-type(6){grid-area:-3/10/-2/13}.md>section:nth-of-type(7){grid-area:-2/10/-1/13}
+}
 @media(max-width:1100px){.md{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(230px,auto)}.md>section:nth-of-type(n){grid-column:span 1}}
 `;document.head.appendChild(s)})();
 
