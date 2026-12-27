@@ -186,10 +186,11 @@ const anivIdade=(a,iso)=>a.year?+iso.slice(0,4)-a.year+' anos':'';
 function anivFalta(iso){const n=Math.round((zdate(iso)-zdate(today()))/864e5);return n===0?'é hoje!':n===1?'é amanhã':'em '+n+' dias'}
 function anivList(){
   const l=(S.aniv||[]).map(a=>({a,d:anivProx(a)})).sort((x,y)=>(x.d+x.a.name).localeCompare(y.d+y.a.name));
-  const card=({a,d})=>{const n=Math.round((zdate(d)-zdate(today()))/864e5);return `<button class="an-c ${n===0?'hj':n<=7?'perto':''}" data-zed="aniver:${a.id}"><span class="an-d"><b>${+d.slice(8)}</b><small>${MES3[+d.slice(5,7)-1]}</small></span><span class="an-t"><b>${esc(a.name)}</b><small>${[WDL[zdate(d).getDay()],anivIdade(a,d),esc(a.notes||'')].filter(Boolean).join(' · ')}</small></span><em>${anivFalta(d)}</em>${bolo(30)}</button>`};
+  const card=({a,d})=>{const n=Math.round((zdate(d)-zdate(today()))/864e5);return `<button class="an-c ${n===0?'hj':n<=7?'perto':''}" data-zed="aniver:${a.id}"><span class="an-d"><b>${+d.slice(8)}</b><small>${MES3[+d.slice(5,7)-1]}</small></span><span class="an-t"><b>${esc(a.name)}</b><small>${[WDL[zdate(d).getDay()],anivIdade(a,d),esc(a.notes||'')].filter(Boolean).join(' · ')}</small></span><em>${anivFalta(d)}${a.message?'<br><i class="an-ok">✉ recado pronto</i>':''}</em>${bolo(30)}</button>`};
   const grupos={};l.forEach(x=>{const k=x.d.slice(0,7);(grupos[k]=grupos[k]||[]).push(x)});
   return Object.entries(grupos).map(([k,v])=>`<div class="zgh"><b>${MESES[+k.slice(5)-1]} ${k.slice(0,4)}</b></div><div class="an-g">${v.map(card).join('')}</div>`).join('')||'<div class="emp">Nenhum aniversário ainda. Clique em "+ Aniversário".</div>';
 }
+function anivAbrir(id){const a=(S.aniv||[]).find(x=>x.id===id);a&&typeof anivCartao==='function'&&anivDe(today()).includes(a)?anivCartao(a):anivForm(id)}
 function anivForm(id){
   const a=id?(S.aniv||[]).find(x=>x.id===id):null,v=a||{};
   openForm(`<div class="mh"><h4>${a?'Editar aniversário':'Novo aniversário'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
@@ -197,13 +198,14 @@ function anivForm(id){
   <div class="row2"><div><label>Dia</label><input id="za_d" type="number" min="1" max="31" value="${v.day||''}"></div><div><label>Mês</label><select id="za_m">${MESES.map((m,i)=>`<option value="${i+1}" ${(v.month||+today().slice(5,7))===i+1?'selected':''}>${m}</option>`).join('')}</select></div></div>
   <label>Ano de nascimento (opcional, mostra a idade)</label><input id="za_y" type="number" min="1900" max="2100" value="${v.year||''}">
   <label>Observação (opcional)</label><input id="za_o" value="${esc(v.notes||'')}" placeholder="Ex.: mod, amiga da live, ideia de presente">
+  <label>Sua mensagem para o dia (opcional)</label><textarea id="za_m2" placeholder="Escreva quando lembrar de algo. No dia ela aparece pronta para copiar.">${esc(v.message||'')}</textarea>
   <div class="err" id="za_e"></div><div class="acts">${a?`<button class="btn danger" id="za_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="za_ok">Salvar</button></div></div>`);
   $('#za_ok').onclick=async()=>{
     const name=$('#za_n').value.trim(),day=+$('#za_d').value,month=+$('#za_m').value,year=+$('#za_y').value||null,er=$('#za_e');
     if(!name){er.textContent='Escreva o nome.';return}
     if(!Number.isInteger(day)||day<1||day>new Date(2024,month,0).getDate()){er.textContent='Esse dia não existe nesse mês.';return}
     if(year&&(year<1900||year>+today().slice(0,4))){er.textContent='Confira o ano.';return}
-    try{await zsave('birthdays',id,{name,day,month,year,notes:$('#za_o').value.trim()||null})}catch(err){er.textContent=err.message}};
+    try{await zsave('birthdays',id,{name,day,month,year,notes:$('#za_o').value.trim()||null,message:$('#za_m2').value.trim()||null})}catch(err){er.textContent=err.message}};
   if(a)$('#za_x').onclick=()=>zdelete('birthdays',id,'Apagar o aniversário de "'+a.name+'"?').catch(err=>{$('#za_e').textContent=err.message});
 }
 (function(){const s=document.createElement('style');s.textContent=`
@@ -725,7 +727,7 @@ function meuDia(){
   // BigoFlix: cartaz da próxima sessão no canto do banner; ganha destaque na semana dela
   const fxd=ok?flixDatas()[0]:null,fxm=fxd?filmeDe(fxd):null,fxn=fxd?dayDiff(fxd):0;
   const flix=fxd?`<section class="md-cz ${fxn<=6?'sem':''} ${fxn===0?'on':''}" data-zpage="filmes" style="${fxm&&fxm.poster?`background:linear-gradient(180deg,#0000 35%,#0d0e10e6 68%,#0d0e10fa),url('${TIMG}w342${esc(fxm.poster)}') center/cover`:''}"><img class="cz-lg" src="bigoflix.webp" alt="BigoFlix"><b>${fxm?esc(fxm.title):'Sem filme'}</b><span>${fdm(fxd)} · ${fxn===0?'é hoje':fxn===1?'amanhã':'em '+fxn+' dias'}</span>${fxm?'':`<button class="btn sm" data-zsort="${fxd}">🎲 Sortear</button>`}</section>`:'';
-  const hojeL=anivDe(td).map(a=>'Niver: '+a.name).concat(ev.map(e=>(e.ev_time?e.ev_time+' ':'')+e.title).concat(tk.map(t=>t.title),pay.filter(i=>dayDiff(i.date)===0).map(i=>'Pagar '+i.label)));
+  const hojeL=ev.map(e=>(e.ev_time?e.ev_time+' ':'')+e.title).concat(tk.map(t=>t.title),pay.filter(i=>dayDiff(i.date)===0).map(i=>'Pagar '+i.label));
   const lembrete=hojeL.length?`<div class="md-av"><b>É HOJE</b>${hojeL.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('')}${hojeL.length>3?`<span>+${hojeL.length-3}</span>`:''}</div>`:'';
   // Régua da semana no banner: os mesmos 7 dias dos quadros de agenda e tarefas
   const ult=zadd(td,6),mes=x=>MESES[zdate(x).getMonth()].toLowerCase();
@@ -855,7 +857,7 @@ document.addEventListener('click',async e=>{
   if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
     if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):k==='conteudo'?contentForm(null):k==='filme'?filmeForm(null):k==='semana'?boardForm(null):k==='aniver'?anivForm(null):noteForm(null)}
-    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='filme'?filmeForm(id):k==='semana'?boardForm(id):k==='aniver'?anivForm(id):noteForm(id)}
+    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='filme'?filmeForm(id):k==='semana'?boardForm(id):k==='aniver'?anivAbrir(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.zfoco!==undefined){try{d.zfoco?localStorage.setItem('tj_foco',JSON.stringify({id:d.zfoco,t:Date.now()})):localStorage.removeItem('tj_foco')}catch(e){}render()}
     else if(d.zfxm){S.fxm=!S.fxm;vredraw()}
