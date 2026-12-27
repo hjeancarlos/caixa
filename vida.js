@@ -82,22 +82,24 @@ aside{padding-bottom:82px!important}
 /* ---------- dados ---------- */
 async function loadVida(){
   const g=p=>api(p).catch(()=>null);
-  const[t,e,n,c,b,mv,cfg]=await Promise.all([
+  const[t,e,n,c,b,mv,cfg,an]=await Promise.all([
     g('/rest/v1/tasks?select=*&order=created_at&limit=5000'),
     g('/rest/v1/events?select=*&order=ev_date,ev_time&limit=5000'),
     g('/rest/v1/notes?select=*&order=pinned.desc,updated_at.desc&limit=2000'),
     g('/rest/v1/content?select=*&order=created_at&limit=2000'),
     g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200'),
     g('/rest/v1/movies?select=*&order=created_at&limit=2000'),
-    g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback,musica)')]);
+    g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback,musica)'),
+    g('/rest/v1/birthdays?select=*&order=month,day,name&limit=2000')]);
   const conf=k=>((cfg||[]).find(c=>c.key===k)||{}).value||'';
   S.tmdb=conf('tmdb');
   try{S.musica=JSON.parse(conf('musica')||'null')}catch(e){S.musica=null}
   try{S.payback=JSON.parse(conf('payback')||'null')}catch(e){S.payback=null}
   S.movies=mv||[];
+  S.aniv=an||[];
   S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];S.content=c||[];S.board=b||[];
 }
-function vidaClear(){S.musica=null;S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.movies=[];S.vidaOk=false}
+function vidaClear(){S.musica=null;S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.movies=[];S.aniv=[];S.vidaOk=false}
 async function zsave(table,id,body){
   if(id)await api('/rest/v1/'+table+'?id=eq.'+id,{m:'PATCH',b:body,h:{Prefer:'return=minimal'}});
   else await api('/rest/v1/'+table,{m:'POST',b:body,h:{Prefer:'return=minimal'}});
@@ -173,6 +175,50 @@ function taskForm(id,pre){
   if(t)$('#zt_x').onclick=()=>zdelete('tasks',id,'Apagar a tarefa "'+t.title+'"?').catch(err=>{$('#zt_e').textContent=err.message});
 }
 
+/* aniversários: repetem todo ano (29/02 cai em 28/02 nos anos comuns) */
+const ANIV_COR='#d9899f';
+const bolo=(t=16)=>`<svg class="bl" viewBox="0 0 30 30" width="${t}" height="${t}" aria-hidden="true">${MIMO.bolo}</svg>`;
+const bissexto=y=>y%4===0&&(y%100!==0||y%400===0);
+function anivData(a,y){return y+'-'+String(a.month).padStart(2,'0')+'-'+String(a.month===2&&a.day===29&&!bissexto(y)?28:a.day).padStart(2,'0')}
+function anivDe(iso){const y=+iso.slice(0,4);return (S.aniv||[]).filter(a=>anivData(a,y)===iso)}
+function anivProx(a){const td=today(),y=+td.slice(0,4),d=anivData(a,y);return d>=td?d:anivData(a,y+1)}
+const anivIdade=(a,iso)=>a.year?+iso.slice(0,4)-a.year+' anos':'';
+function anivFalta(iso){const n=Math.round((zdate(iso)-zdate(today()))/864e5);return n===0?'é hoje!':n===1?'é amanhã':'em '+n+' dias'}
+function anivList(){
+  const l=(S.aniv||[]).map(a=>({a,d:anivProx(a)})).sort((x,y)=>(x.d+x.a.name).localeCompare(y.d+y.a.name));
+  const card=({a,d})=>{const n=Math.round((zdate(d)-zdate(today()))/864e5);return `<button class="an-c ${n===0?'hj':n<=7?'perto':''}" data-zed="aniver:${a.id}"><span class="an-d"><b>${+d.slice(8)}</b><small>${MES3[+d.slice(5,7)-1]}</small></span><span class="an-t"><b>${esc(a.name)}</b><small>${[WDL[zdate(d).getDay()],anivIdade(a,d),esc(a.notes||'')].filter(Boolean).join(' · ')}</small></span><em>${anivFalta(d)}</em>${bolo(30)}</button>`};
+  const grupos={};l.forEach(x=>{const k=x.d.slice(0,7);(grupos[k]=grupos[k]||[]).push(x)});
+  return Object.entries(grupos).map(([k,v])=>`<div class="zgh"><b>${MESES[+k.slice(5)-1]} ${k.slice(0,4)}</b></div><div class="an-g">${v.map(card).join('')}</div>`).join('')||'<div class="emp">Nenhum aniversário ainda. Clique em "+ Aniversário".</div>';
+}
+function anivForm(id){
+  const a=id?(S.aniv||[]).find(x=>x.id===id):null,v=a||{};
+  openForm(`<div class="mh"><h4>${a?'Editar aniversário':'Novo aniversário'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
+  <label>Quem faz aniversário</label><input id="za_n" value="${esc(v.name||'')}" placeholder="Nome ou nick" autofocus>
+  <div class="row2"><div><label>Dia</label><input id="za_d" type="number" min="1" max="31" value="${v.day||''}"></div><div><label>Mês</label><select id="za_m">${MESES.map((m,i)=>`<option value="${i+1}" ${(v.month||+today().slice(5,7))===i+1?'selected':''}>${m}</option>`).join('')}</select></div></div>
+  <label>Ano de nascimento (opcional, mostra a idade)</label><input id="za_y" type="number" min="1900" max="2100" value="${v.year||''}">
+  <label>Observação (opcional)</label><input id="za_o" value="${esc(v.notes||'')}" placeholder="Ex.: mod, amiga da live, ideia de presente">
+  <div class="err" id="za_e"></div><div class="acts">${a?`<button class="btn danger" id="za_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button><button class="btn" id="za_ok">Salvar</button></div></div>`);
+  $('#za_ok').onclick=async()=>{
+    const name=$('#za_n').value.trim(),day=+$('#za_d').value,month=+$('#za_m').value,year=+$('#za_y').value||null,er=$('#za_e');
+    if(!name){er.textContent='Escreva o nome.';return}
+    if(!Number.isInteger(day)||day<1||day>new Date(2024,month,0).getDate()){er.textContent='Esse dia não existe nesse mês.';return}
+    if(year&&(year<1900||year>+today().slice(0,4))){er.textContent='Confira o ano.';return}
+    try{await zsave('birthdays',id,{name,day,month,year,notes:$('#za_o').value.trim()||null})}catch(err){er.textContent=err.message}};
+  if(a)$('#za_x').onclick=()=>zdelete('birthdays',id,'Apagar o aniversário de "'+a.name+'"?').catch(err=>{$('#za_e').textContent=err.message});
+}
+(function(){const s=document.createElement('style');s.textContent=`
+.bl{flex:none;vertical-align:-3px}
+.an-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.an-c{display:flex;align-items:center;gap:12px;padding:10px 12px;text-align:left;background:var(--s2);border:1px solid var(--line);border-radius:14px}
+.an-c:hover{border-color:#d9899f}
+.an-c.perto{border-color:#d9899f88}.an-c.hj{border-color:#d9899f;background:linear-gradient(120deg,#d9899f33,var(--s2) 70%)}
+.an-d{width:48px;flex:none;display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:11px;border:1px solid #d9899f66}
+.an-d b{font-size:20px;line-height:1}.an-d small{font-size:10.5px;text-transform:uppercase;color:var(--tx3)}
+.an-t{flex:1;min-width:0}.an-t b{display:block;font-size:15px}.an-t small{display:block;font-size:12px;color:var(--tx3)}
+.an-c em{font-style:normal;font-size:12px;color:#d9899f;white-space:nowrap}
+.zcd.an{flex-direction:row;align-items:center;gap:8px;background:#d9899f1f}
+.dy .bl{margin-top:2px}`;document.head.appendChild(s)})();
+
 /* agenda */
 function agendaMonth(){
   const ym=S.ym,[Y,M]=ym.split('-').map(Number),first=new Date(Y,M-1,1).getDay(),n=new Date(Y,M,0).getDate(),td=today();
@@ -187,25 +233,26 @@ function agendaMonth(){
     const dots=[...new Set((evBy[k]||[]).map(e=>e.kind))].slice(0,3).map(kd=>`<span class="dt" style="background:${KIND[kd][1]};color:${KIND[kd][1]}"></span>`).join('')
       +(fin[k]?`<span class="dt p" style="background:var(--neg);color:var(--neg)"></span>`:'')
       +(tk[k]?`<span class="dt" style="background:var(--tx3);color:var(--tx3)"></span>`:'');
-    g+=`<button class="dy ${k===sel?'on':''} ${k===td?'td':''}" data-zday="${k}"><span>${d}</span><span class="dots">${dots}</span></button>`;
+    const an=anivDe(k);
+    g+=`<button class="dy ${k===sel?'on':''} ${k===td?'td':''}" data-zday="${k}" ${an.length?`title="Aniversário: ${esc(an.map(a=>a.name).join(', '))}"`:''}><span>${d}</span>${an.length?bolo(20):''}<span class="dots">${dots}</span></button>`;
   }
   const evs=(evBy[sel]||[]).slice().sort((a,b)=>(a.ev_time||'99')<(b.ev_time||'99')?-1:1);
-  const rows=evs.map(e=>`<div class="zev" data-zed="evento:${e.id}"><span class="hm">${esc(e.ev_time||'dia todo')}</span><span class="zdot" style="background:${KIND[e.kind][1]}"></span><span class="zt" style="font-size:13.5px">${esc(e.title)}<small>${KIND[e.kind][0]}${e.notes?' · '+esc(e.notes):''}</small></span></div>`).join('')
+  const rows=anivDe(sel).map(a=>`<div class="zev" data-zed="aniver:${a.id}"><span class="hm">niver</span>${bolo()}<span class="zt" style="font-size:13.5px">${esc(a.name)}<small>${['Aniversário',anivIdade(a,sel)].filter(Boolean).join(' · ')}</small></span></div>`).join('')+evs.map(e=>`<div class="zev" data-zed="evento:${e.id}"><span class="hm">${esc(e.ev_time||'dia todo')}</span><span class="zdot" style="background:${KIND[e.kind][1]}"></span><span class="zt" style="font-size:13.5px">${esc(e.title)}<small>${KIND[e.kind][0]}${e.notes?' · '+esc(e.notes):''}</small></span></div>`).join('')
     +(tk[sel]||[]).map(t=>`<div class="zev ro"><span class="hm">tarefa</span><span class="zdot" style="background:var(--tx3)"></span><span class="zt" style="font-size:13.5px">${esc(t.title)}${t.period?`<small>${PER[t.period]}</small>`:''}</span></div>`).join('')
     +(fin[sel]||[]).map(i=>`<div class="zev ro"><span class="hm">conta</span><span class="zdot" style="background:var(--neg)"></span><span class="zt" style="font-size:13.5px">${esc(i.label)}<small>${esc(i.acc||'')}</small></span><span class="mono neg">${brl(i.amount)}</span></div>`).join('');
   const up=S.events.filter(e=>e.ev_date>td&&e.ev_date<=zadd(td,14)).slice(0,5);
-  return agTop('mes',sel,`<div class="mon" style="width:max-content"><button data-m="-1">‹</button><span>${ymLabel(ym)}</span><button data-m="1">›</button></div>`)+`<div class="zcalw"><div><div class="cal">${g}</div><div class="cleg">${Object.values(KIND).map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('')}<span><i style="background:var(--neg)"></i>conta a vencer</span><span><i style="background:var(--tx3)"></i>tarefa</span></div></div>
-  <div><h5 style="margin:0 0 6px;font-size:13px">${zlabel(sel)} · ${sel.slice(8)}/${sel.slice(5,7)}</h5>${rows||'<div class="emp">Nada neste dia.</div>'}
+  return agTop('mes',sel,`<div class="mon" style="width:max-content"><button data-m="-1">‹</button><span>${ymLabel(ym)}</span><button data-m="1">›</button></div>`)+`<div class="zcalw"><div><div class="cal">${g}</div><div class="cleg">${Object.values(KIND).map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('')}<span><i style="background:var(--neg)"></i>conta a vencer</span><span><i style="background:var(--tx3)"></i>tarefa</span><span>${bolo(14)} aniversário</span></div></div>
+  <div><h5 style="margin:0 0 6px;font-size:13px">${zlabel(sel)}${/\d/.test(zlabel(sel))?'':' · '+sel.slice(8)+'/'+sel.slice(5,7)}</h5>${rows||'<div class="emp">Nada neste dia.</div>'}
   ${up.length?`<h5 style="margin:18px 0 6px;font-size:13px">Próximos 14 dias</h5>`+up.map(e=>`<div class="zev" data-zday="${e.ev_date}"><span class="hm">${e.ev_date.slice(8)}/${e.ev_date.slice(5,7)}</span><span class="zdot" style="background:${KIND[e.kind][1]}"></span><span class="zt" style="font-size:13px">${esc(e.title)}</span></div>`).join(''):''}</div></div>`;
 }
 /* agenda: visão semanal (padrão) e calendário do mês */
 const MES3=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const WDL=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 function agTop(mode,sel,mid){
-  return `<div class="zbar"><div class="seg"><button class="${mode==='sem'?'on':''}" data-zvw="sem">Semana</button><button class="${mode==='mes'?'on':''}" data-zvw="mes">Calendário</button></div>${mid}<button class="btn sm" data-zadd="evento:${sel}">+ Compromisso</button></div>`;
+  return `<div class="zbar"><div class="seg"><button class="${mode==='sem'?'on':''}" data-zvw="sem">Semana</button><button class="${mode==='mes'?'on':''}" data-zvw="mes">Calendário</button><button class="${mode==='niv'?'on':''}" data-zvw="niv">Aniversários</button></div>${mid}<button class="btn sm" data-zadd="${mode==='niv'?'aniver':'evento:'+sel}">+ ${mode==='niv'?'Aniversário':'Compromisso'}</button></div>`;
 }
 function perOf(t){return !t?'any':t<'12:00'?'manha':t<'18:00'?'tarde':'noite'}
-function agendaBody(){return (S.zview||'sem')==='mes'?agendaMonth():agendaWeek()}
+function agendaBody(){return S.zview==='niv'?agTop('niv','','')+anivList():S.zview==='mes'?agendaMonth():agendaWeek()}
 function agendaWeek(){
   const td=today();
   if(!S.zwk||S.zwkYm!==S.ym){let m=zmonday(S.ym===td.slice(0,7)?td:S.ym+'-01');if(S.ym!==td.slice(0,7)&&m.slice(0,7)<S.ym)m=zadd(m,7);S.zwk=m;S.zwkYm=S.ym}
@@ -219,14 +266,15 @@ function agendaWeek(){
     const by={any:[],manha:[],tarde:[],noite:[]};
     ev.forEach(e=>by[perOf(e.ev_time)].push(`<div class="zcd" draggable="true" data-zdrag="evento:${e.id}" data-zed="evento:${e.id}" style="--c:${KIND[e.kind][1]}">${e.ev_time?`<span class="tm">${esc(e.ev_time)}</span>`:''}<b>${esc(e.title)}</b>${e.notes?`<small>${esc(e.notes)}</small>`:''}</div>`));
     tk.forEach(t=>by[t.period||'any'].push(`<div class="zcd tk ${t.done?'dn':''}" draggable="true" data-zdrag="tarefa:${t.id}" data-zed="tarefa:${t.id}" style="--c:var(--tx3)"><button class="zck" data-ztk="${t.id}" aria-label="Concluir">✓</button><b>${esc(t.title)}</b>${t.project?`<small>${esc(t.project)}</small>`:''}</div>`));
+    anivDe(d).forEach(a=>by.any.unshift(`<div class="zcd an" data-zed="aniver:${a.id}" style="--c:${ANIV_COR}">${bolo(22)}<b>${esc(a.name)}<small>${['Aniversário',anivIdade(a,d)].filter(Boolean).join(' · ')}</small></b></div>`));
     (fin[d]||[]).forEach(i=>by.any.push(`<div class="zcd" style="--c:var(--neg)"><span class="tm">conta a vencer</span><b>${esc(i.label)}</b><small class="mono neg">${brl(i.amount)}</small></div>`));
-    const n=ev.length+tk.filter(t=>!t.done).length+(fin[d]||[]).length;
+    const n=ev.length+tk.filter(t=>!t.done).length+(fin[d]||[]).length+anivDe(d).length;
     const sec=(k,l)=>`<div class="zsec">${l}</div><div class="zdrop" data-zdrop="${d}|${k}">${by[k].join('')}</div>`;
     const dt=zdate(d);
     return `<div class="zcol ${d===td?'td':''} ${dt.getDay()===0||dt.getDay()===6?'we':''}"><div class="zch"><span><b>${WDL[dt.getDay()]}</b> <small>${d.slice(8)}/${d.slice(5,7)}</small>${n?` <i class="zn">${n}</i>`:''}</span><button class="x" data-zadd="evento:${d}" title="Novo compromisso neste dia">+</button></div>${by.any.length?`<div class="zsec">Qualquer hora</div><div class="zdrop" data-zdrop="${d}|any">${by.any.join('')}</div>`:''}${sec('manha','Manhã')}${sec('tarde','Tarde')}${sec('noite','Noite')}</div>`;
   }).join('');
   const mid=`<div class="mon" style="width:max-content"><button data-zwk="-7">‹</button><span style="min-width:150px;text-align:center">${lbl(mo,last)}</span><button data-zwk="7">›</button></div><button class="chipb" data-zwk="hoje">Hoje</button>`;
-  return agTop('sem',days.includes(td)?td:mo,mid)+`<div class="zwk">${cols}</div><div class="cleg" style="margin-top:12px">${Object.values(KIND).map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('')}<span><i style="background:var(--neg)"></i>conta a vencer</span><span><i style="background:var(--tx3)"></i>tarefa</span><span class="dim">Arraste um cartão para outro dia para remarcar</span></div>`;
+  return agTop('sem',days.includes(td)?td:mo,mid)+`<div class="zwk">${cols}</div><div class="cleg" style="margin-top:12px">${Object.values(KIND).map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('')}<span><i style="background:var(--neg)"></i>conta a vencer</span><span><i style="background:var(--tx3)"></i>tarefa</span><span>${bolo(14)} aniversário</span><span class="dim">Arraste um cartão para outro dia para remarcar</span></div>`;
 }
 function eventForm(id,date){
   const e=id?S.events.find(x=>x.id===id):null,v=e||{ev_date:date||today(),kind:'live'};
@@ -576,6 +624,7 @@ const fundoUrl=()=>`url('fundo/${fundoHora()}.webp?v=2')`;
 setInterval(()=>{const b=document.querySelector('.md-b');if(b)b.style.backgroundImage=fundoUrl()},60000);
 /* mimos: enfeite pequeno nos dias especiais da régua da semana */
 const MIMO={
+  bolo:'<rect x="4" y="15" width="22" height="11" rx="2.5" fill="#d9899f"/><path d="M4 18q2.75 4 5.5 0t5.5 0 5.5 0 5.5 0v-1c0-1.5-1-2.5-2.5-2.5h-17C5 14.500 4 15.500 4 17z" fill="#ece3d0"/><path d="M15 8v6" stroke="#cfae78" stroke-width="2.6"/><path d="M15 2c3 3 2 5 0 5s-3-2 0-5z" fill="#d98e55"/><rect x="2" y="26" width="26" height="2.5" rx="1.2" fill="#8a5a36"/>',
   natal:'<path d="M5 21C6 11 12 5 21 6c4 1 6 5 6 10l-4-3c-1 3-1 5 0 8z" fill="#b5493f"/><rect x="3" y="20" width="22" height="5" rx="2.5" fill="#ece3d0"/><circle cx="27" cy="17" r="3" fill="#ece3d0"/>',
   ceia:'<path d="M15 3l7 9h-4l6 8h-5l5 6H6l5-6H6l6-8H8z" fill="#7f9a63"/><rect x="13" y="26" width="4" height="3" fill="#8a5a36"/><circle cx="15" cy="4" r="2.4" fill="#cfae78"/>',
   niver:'<path d="M15 5l9 21H6z" fill="#d98e55"/><path d="M11 15l9 2M9 21l13 3" stroke="#ece3d0" stroke-width="2.4"/><circle cx="15" cy="5" r="3.2" fill="#cfae78"/>',
@@ -676,13 +725,13 @@ function meuDia(){
   // BigoFlix: cartaz da próxima sessão no canto do banner; ganha destaque na semana dela
   const fxd=ok?flixDatas()[0]:null,fxm=fxd?filmeDe(fxd):null,fxn=fxd?dayDiff(fxd):0;
   const flix=fxd?`<section class="md-cz ${fxn<=6?'sem':''} ${fxn===0?'on':''}" data-zpage="filmes" style="${fxm&&fxm.poster?`background:linear-gradient(180deg,#0000 35%,#0d0e10e6 68%,#0d0e10fa),url('${TIMG}w342${esc(fxm.poster)}') center/cover`:''}"><img class="cz-lg" src="bigoflix.webp" alt="BigoFlix"><b>${fxm?esc(fxm.title):'Sem filme'}</b><span>${fdm(fxd)} · ${fxn===0?'é hoje':fxn===1?'amanhã':'em '+fxn+' dias'}</span>${fxm?'':`<button class="btn sm" data-zsort="${fxd}">🎲 Sortear</button>`}</section>`:'';
-  const hojeL=ev.map(e=>(e.ev_time?e.ev_time+' ':'')+e.title).concat(tk.map(t=>t.title),pay.filter(i=>dayDiff(i.date)===0).map(i=>'Pagar '+i.label));
+  const hojeL=anivDe(td).map(a=>'Niver: '+a.name).concat(ev.map(e=>(e.ev_time?e.ev_time+' ':'')+e.title).concat(tk.map(t=>t.title),pay.filter(i=>dayDiff(i.date)===0).map(i=>'Pagar '+i.label)));
   const lembrete=hojeL.length?`<div class="md-av"><b>É HOJE</b>${hojeL.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('')}${hojeL.length>3?`<span>+${hojeL.length-3}</span>`:''}</div>`:'';
   // Régua da semana no banner: os mesmos 7 dias dos quadros de agenda e tarefas
   const ult=zadd(td,6),mes=x=>MESES[zdate(x).getMonth()].toLowerCase();
   const especiais=[0,1,2,3,4,5,6].map(i=>zadd(td,i)).map(x=>({x,m:mimoDe(x)})).filter(o=>o.m);
-  const semana=ok?`<nav class="md-wk"><small>Semana de ${+td.slice(8)}${td.slice(5,7)!==ult.slice(5,7)?' de '+mes(td):''} a ${+ult.slice(8)} de ${mes(ult)}</small><div>${[0,1,2,3,4,5,6].map(i=>{const x=zadd(td,i),l=S.events.filter(e=>e.ev_date===x).map(e=>[KIND[e.kind][1],e.title]).concat(S.tasks.filter(t=>!t.done&&t.due_date===x).map(t=>['#9aa86f',t.title]));
-    const mm=mimoDe(x);return `<button class="${i?'':'hj'}" data-zday="${x}" title="${esc([mm&&mm[1],...l.map(v=>v[1])].filter(Boolean).join(' · ')||'Nada marcado')}">${mm?`<svg class="md-mm" viewBox="0 0 30 30" aria-hidden="true">${MIMO[mm[0]]}</svg>`:''}<span>${WDL[zdate(x).getDay()].slice(0,3)}</span><b>${+x.slice(8)}</b><i>${l.slice(0,4).map(v=>`<u style="background:${v[0]}"></u>`).join('')}</i></button>`}).join('')}</div>${especiais.length?`<p class="md-esp">${especiais.map(o=>`<span><b>${WDL[zdate(o.x).getDay()].slice(0,3)}</b> ${esc(o.m[1].replace(/ \(.*/,''))}</span>`).join('')}</p>`:''}</nav>`:'';
+  const semana=ok?`<nav class="md-wk"><small>Semana de ${+td.slice(8)}${td.slice(5,7)!==ult.slice(5,7)?' de '+mes(td):''} a ${+ult.slice(8)} de ${mes(ult)}</small><div>${[0,1,2,3,4,5,6].map(i=>{const x=zadd(td,i),l=anivDe(x).map(a=>[ANIV_COR,'Aniversário: '+a.name]).concat(S.events.filter(e=>e.ev_date===x).map(e=>[KIND[e.kind][1],e.title])).concat(S.tasks.filter(t=>!t.done&&t.due_date===x).map(t=>['#9aa86f',t.title]));
+    const mm=anivDe(x).length?['bolo']:mimoDe(x);return `<button class="${i?'':'hj'}" data-zday="${x}" title="${esc([mm&&mm[1],...l.map(v=>v[1])].filter(Boolean).join(' · ')||'Nada marcado')}">${mm?`<svg class="md-mm" viewBox="0 0 30 30" aria-hidden="true">${MIMO[mm[0]]}</svg>`:''}<span>${WDL[zdate(x).getDay()].slice(0,3)}</span><b>${+x.slice(8)}</b><i>${l.slice(0,4).map(v=>`<u style="background:${v[0]}"></u>`).join('')}</i></button>`}).join('')}</div>${especiais.length?`<p class="md-esp">${especiais.map(o=>`<span><b>${WDL[zdate(o.x).getDay()].slice(0,3)}</b> ${esc(o.m[1].replace(/ \(.*/,''))}</span>`).join('')}</p>`:''}</nav>`:'';
   const card=(tit,sub,body,go,cls)=>`<section class="panel md-c ${cls||''}"><div class="md-h"><b ${go||''}>${tit}${go?' ›':''}</b><span>${sub}</span></div><div class="md-l">${body}</div></section>`;
   const vazio=t=>`<div class="emp">${t}</div>`;
   const rows=pay.map(i=>`<div class="md-r ${dayDiff(i.date)<=0?'md-hoje':''}"><i style="background:var(--${dayDiff(i.date)<0?'neg':'gold'})"></i><span>${esc(i.label)}<small class="${dayDiff(i.date)<0?'neg':''}">${i.date.slice(8)}/${i.date.slice(5,7)} · ${dueLabel(i.date)}${i.auto?' · débito automático':''}</small></span><b class="mono">${brl(i.amount)}</b><button class="zck" ${i.card?`data-ipay="${i.accId}:${i.ym}"`:i.virtual?`data-payv="${i.id}"`:`data-paid="${i.id}"`} title="Dar baixa" aria-label="Dar baixa">✓</button></div>`).join('');
@@ -690,10 +739,10 @@ function meuDia(){
   // Semana: hoje e os próximos 6 dias, agrupados por dia
   const fimS=zadd(td,6),dias=[0,1,2,3,4,5,6].map(i=>zadd(td,i));
   const diaH=x=>`<div class="md-dia ${x===td?'hj':''}">${x===td?'Hoje':x===dias[1]?'Amanhã':WDL[zdate(x).getDay()]} <span>${fdm(x)}</span></div>`;
-  const agDia=(x,l,hoje,amanha)=>{const z=zdate(x),nome=WDL[z.getDay()];return `<div class="md-ag ${x===hoje?'hj':''}"><div class="md-ag-d"><span>${nome.slice(0,3)}</span><b>${z.getDate()}</b></div><div class="md-ag-l"><small>${x===hoje?'Hoje':x===amanha?'Amanhã':nome}</small>${l.length?l.map(e=>`<div class="md-ag-e md-k" data-zed="evento:${e.id}">${esc(e.title)}<small><i style="color:${KIND[e.kind][1]}">${KIND[e.kind][0]}</i> · ${esc(e.ev_time||'dia todo')}</small></div>`).join(''):'<div class="md-nada">Nada marcado.</div>'}</div></div>`};
+  const agDia=(x,l,hoje,amanha)=>{const z=zdate(x),nome=WDL[z.getDay()];return `<div class="md-ag ${x===hoje?'hj':''}"><div class="md-ag-d"><span>${nome.slice(0,3)}</span><b>${z.getDate()}</b></div><div class="md-ag-l"><small>${x===hoje?'Hoje':x===amanha?'Amanhã':nome}</small>${anivDe(x).map(a=>`<div class="md-ag-e md-k" data-zed="aniver:${a.id}">${bolo(18)} ${esc(a.name)}<small><i style="color:${ANIV_COR}">Aniversário</i>${a.year?' · '+anivIdade(a,x):''}</small></div>`).join('')}${l.length?l.map(e=>`<div class="md-ag-e md-k" data-zed="evento:${e.id}">${esc(e.title)}<small><i style="color:${KIND[e.kind][1]}">${KIND[e.kind][0]}</i> · ${esc(e.ev_time||'dia todo')}</small></div>`).join(''):anivDe(x).length?'':'<div class="md-nada">Nada marcado.</div>'}</div></div>`};
   const evS=ok?S.events.filter(e=>e.ev_date>=td&&e.ev_date<=fimS).sort(porHora):[];
   const tkS=ok?S.tasks.filter(t=>!t.done&&t.due_date>td&&t.due_date<=fimS).sort(tcmp):[];
-  const agenda=card('Agenda da semana',pl(evS.length,'item','itens'),evS.length?dias.map(x=>{const l=evS.filter(e=>e.ev_date===x);return l.length||x===td?agDia(x,l,td,dias[1]):''}).join(''):vazio('Nada marcado nesta semana.'),'data-zpage="agenda"',ev.length?'md-tem':'');
+  const agenda=card('Agenda da semana',pl(evS.length+dias.reduce((n,x)=>n+anivDe(x).length,0),'item','itens'),evS.length||dias.some(x=>anivDe(x).length)?dias.map(x=>{const l=evS.filter(e=>e.ev_date===x);return l.length||anivDe(x).length||x===td?agDia(x,l,td,dias[1]):''}).join(''):vazio('Nada marcado nesta semana.'),'data-zpage="agenda"',ev.length?'md-tem':'');
   const hojeAb=tk,totH=hojeAb.length+feitas.length,fc=foco();
   const semData=ok?S.tasks.filter(t=>!t.done&&!t.due_date).sort(tcmp):[];
   const prox3=tkS.concat(semData);
@@ -704,7 +753,7 @@ function meuDia(){
   const C=(S.content||[]).filter(c=>c.stage!=='publicado'),n=s=>C.filter(c=>c.stage===s).length;
   const prox=C.slice().sort((a,b)=>(a.due_date||'9')<(b.due_date||'9')?-1:1).slice(0,3);
   const conteudo=card('Conteúdo','esteira',`<div class="md-n">${['ideia','roteiro','gravando','editando','pronto'].map(s=>`<div><b>${n(s)}</b><small>${CST[s]}</small></div>`).join('')}</div>`+(prox.length?prox.map(c=>`<div class="md-r md-k" data-zed="conteudo:${c.id}"><i style="background:var(--ember)"></i><span>${esc(c.title)}<small>${CST[c.stage]}${c.due_date?' · '+zlabel(c.due_date):''}</small></span></div>`).join(''):vazio('Nenhum item na esteira.')),'data-zpage="conteudo"');
-  const fim=zadd(td,21),vem=ok?S.events.filter(e=>e.ev_date>fimS&&e.ev_date<=fim).map(e=>({d:e.ev_date,h:e.ev_time,t:e.title,c:KIND[e.kind][1],k:KIND[e.kind][0],z:'evento:'+e.id})).concat(S.tasks.filter(t=>!t.done&&t.due_date>fimS&&t.due_date<=fim).map(t=>({d:t.due_date,t:t.title,c:'#9aa86f',k:'Tarefa',z:'tarefa:'+t.id}))).sort((a,b)=>a.d+(a.h||'')<b.d+(b.h||'')?-1:1):[];
+  const fim=zadd(td,21),vem=ok?S.events.filter(e=>e.ev_date>fimS&&e.ev_date<=fim).map(e=>({d:e.ev_date,h:e.ev_time,t:e.title,c:KIND[e.kind][1],k:KIND[e.kind][0],z:'evento:'+e.id})).concat(S.tasks.filter(t=>!t.done&&t.due_date>fimS&&t.due_date<=fim).map(t=>({d:t.due_date,t:t.title,c:'#9aa86f',k:'Tarefa',z:'tarefa:'+t.id}))).concat((S.aniv||[]).map(a=>({a,d:anivProx(a)})).filter(o=>o.d>fimS&&o.d<=fim).map(o=>({d:o.d,t:o.a.name,c:ANIV_COR,k:'Aniversário',z:'aniver:'+o.a.id}))).sort((a,b)=>a.d+(a.h||'')<b.d+(b.h||'')?-1:1):[];
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?[...new Set(vem.map(v=>v.d))].map(x=>{const z=zdate(x);return `<div class="md-ag"><div class="md-ag-d"><span>${WDL[z.getDay()].slice(0,3)}</span><b>${z.getDate()}</b><span>${MESES[z.getMonth()].slice(0,3).toLowerCase()}</span></div><div class="md-ag-l">${vem.filter(v=>v.d===x).map(v=>`<div class="md-ag-e md-k" data-zed="${v.z}">${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(x)?' · '+esc(filmeDe(x).title):''}<small><i style="color:${v.c}">${v.k}</i> · ${esc(v.h||'dia todo')}</small></div>`).join('')}</div></div>`}).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
   const dinheiro=card('Horta do mês',MESES[d.getMonth()],horta(agg(ymNow())),'data-zpage="fin"');
   const cofre=card('Cofrinho do Bigode','',cofrinho(),'data-zpage="fin"','md-cof');
@@ -805,8 +854,8 @@ document.addEventListener('click',async e=>{
   if(!t0)return;const t=t0;const d=t.dataset;
   if(t.matches('.nav[data-open=""]')){if(S.page){S.page=null;render()}return}
   try{
-    if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):k==='conteudo'?contentForm(null):k==='filme'?filmeForm(null):k==='semana'?boardForm(null):noteForm(null)}
-    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='filme'?filmeForm(id):k==='semana'?boardForm(id):noteForm(id)}
+    if(d.zadd){const[k,arg]=d.zadd.split(':');$('#fab').classList.remove('open');k==='tarefa'?taskForm(null):k==='evento'?eventForm(null,arg):k==='conteudo'?contentForm(null):k==='filme'?filmeForm(null):k==='semana'?boardForm(null):k==='aniver'?anivForm(null):noteForm(null)}
+    else if(d.zed){const[k,id]=d.zed.split(':');k==='tarefa'?taskForm(id):k==='evento'?eventForm(id):k==='conteudo'?contentForm(id):k==='filme'?filmeForm(id):k==='semana'?boardForm(id):k==='aniver'?anivForm(id):noteForm(id)}
     else if(d.ztk){const x=S.tasks.find(y=>y.id===d.ztk);if(x){await api('/rest/v1/tasks?id=eq.'+x.id,{m:'PATCH',b:{done:!x.done,done_at:x.done?null:new Date().toISOString()},h:{Prefer:'return=minimal'}});await refreshAll()}}
     else if(d.zfoco!==undefined){try{d.zfoco?localStorage.setItem('tj_foco',JSON.stringify({id:d.zfoco,t:Date.now()})):localStorage.removeItem('tj_foco')}catch(e){}render()}
     else if(d.zfxm){S.fxm=!S.fxm;vredraw()}
