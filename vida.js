@@ -89,19 +89,20 @@ async function loadVida(){
     g('/rest/v1/content?select=*&order=created_at&limit=2000'),
     g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200'),
     g('/rest/v1/movies?select=*&order=created_at&limit=2000'),
-    g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback,musica)'),
+    g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback,musica,gerente)'),
     g('/rest/v1/birthdays?select=*&order=month,day,name&limit=2000'),
     g('/rest/v1/twitch_months?select=*&order=month&limit=600')]);
   S.twm=tw||[];
   const conf=k=>((cfg||[]).find(c=>c.key===k)||{}).value||'';
   S.tmdb=conf('tmdb');
+  try{S.gerente=JSON.parse(conf('gerente')||'null')}catch(e){S.gerente=null}
   try{S.musica=JSON.parse(conf('musica')||'null')}catch(e){S.musica=null}
   try{S.payback=JSON.parse(conf('payback')||'null')}catch(e){S.payback=null}
   S.movies=mv||[];
   S.aniv=an||[];
   S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];S.content=c||[];S.board=b||[];
 }
-function vidaClear(){S.musica=null;S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.twm=[];S.movies=[];S.aniv=[];S.vidaOk=false}
+function vidaClear(){S.musica=null;S.gerente=null;S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.twm=[];S.movies=[];S.aniv=[];S.vidaOk=false}
 async function zsave(table,id,body){
   if(id)await api('/rest/v1/'+table+'?id=eq.'+id,{m:'PATCH',b:body,h:{Prefer:'return=minimal'}});
   else await api('/rest/v1/'+table,{m:'POST',b:body,h:{Prefer:'return=minimal'}});
@@ -775,7 +776,7 @@ function meuDia(){
   const vemai=card('Depois desta semana','até '+fdm(fim),vem.length?[...new Set(vem.map(v=>v.d))].map(x=>{const z=zdate(x);return `<div class="md-ag"><div class="md-ag-d"><span>${WDL[z.getDay()].slice(0,3)}</span><b>${z.getDate()}</b><span>${MESES[z.getMonth()].slice(0,3).toLowerCase()}</span></div><div class="md-ag-l">${vem.filter(v=>v.d===x).map(v=>`<div class="md-ag-e md-k" data-zed="${v.z}">${esc(v.t)}${/bigoflix/i.test(v.t)&&filmeDe(x)?' · '+esc(filmeDe(x).title):''}<small><i style="color:${v.c}">${v.k}</i> · ${esc(v.h||'dia todo')}</small></div>`).join('')}</div></div>`}).join(''):vazio('Nada marcado até '+fdm(fim)+'.'),'data-zpage="agenda"');
   const dinheiro=card('Horta do mês',MESES[d.getMonth()],horta(agg(ymNow())),'data-zpage="fin"');
   const cofre=card('Cofrinho do Bigode','',cofrinho(),'data-zpage="fin"','md-cof');
-  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q"><button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}<div class="md-so"><blockquote class="md-fr"><p>${fraseDoDia()}</p></blockquote></div>${musicaBox()}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
+  return `<div class="md"><header class="md-b" style="background-image:${fundoUrl()}"><div><small>${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</small><h1>${h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, <em>Jean</em></h1><p>Hoje: ${resumo.join(' · ')}.</p>${lembrete}<div class="md-q">${typeof gerenteBtn==='function'?gerenteBtn():''}<button data-zadd="tarefa">+ Tarefa</button><button data-lancar="1">+ Gasto</button><button data-zadd="evento">+ Compromisso</button><button data-zadd="nota">+ Nota</button></div></div>${semana}<div class="md-so"><blockquote class="md-fr"><p>${fraseDoDia()}</p></blockquote></div>${musicaBox()}${flix}</header>${pagar}${agenda}${tarefas}${conteudo}${vemai}${dinheiro}${cofre}</div>`;
 }
 (function(){const s=document.createElement('style');s.textContent=`
 .md{grid-row:2/4;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:clamp(170px,23vh,230px) minmax(250px,1fr) minmax(250px,1fr);gap:12px;min-height:0;overflow:auto}
