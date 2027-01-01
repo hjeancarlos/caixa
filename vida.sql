@@ -177,3 +177,26 @@ create policy dono_twitch_months on public.twitch_months for all to authenticate
   using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 revoke all on public.twitch_months from anon, authenticated;
 grant select, insert, update, delete on public.twitch_months to authenticated;
+
+-- TikTok e YouTube mês a mês
+create table if not exists public.social_months (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  platform text not null,
+  month date not null,
+  views integer,
+  total_followers integer,
+  profile_views integer,
+  likes integer,
+  comments integer,
+  shares integer,
+  watch_minutes integer,
+  created_at timestamptz not null default now(),
+  unique (owner_id, platform, month)
+);
+alter table public.social_months enable row level security;
+drop policy if exists dono_social_months on public.social_months;
+create policy dono_social_months on public.social_months for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+revoke all on public.social_months from anon, authenticated;
+grant select, insert, update, delete on public.social_months to authenticated;

@@ -82,7 +82,7 @@ aside{padding-bottom:82px!important}
 /* ---------- dados ---------- */
 async function loadVida(){
   const g=p=>api(p).catch(()=>null);
-  const[t,e,n,c,b,mv,cfg,an,tw]=await Promise.all([
+  const[t,e,n,c,b,mv,cfg,an,tw,sm]=await Promise.all([
     g('/rest/v1/tasks?select=*&order=created_at&limit=5000'),
     g('/rest/v1/events?select=*&order=ev_date,ev_time&limit=5000'),
     g('/rest/v1/notes?select=*&order=pinned.desc,updated_at.desc&limit=2000'),
@@ -91,8 +91,9 @@ async function loadVida(){
     g('/rest/v1/movies?select=*&order=created_at&limit=2000'),
     g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback,musica)'),
     g('/rest/v1/birthdays?select=*&order=month,day,name&limit=2000'),
-    g('/rest/v1/twitch_months?select=*&order=month&limit=600')]);
-  S.twm=tw||[];
+    g('/rest/v1/twitch_months?select=*&order=month&limit=600'),
+    g('/rest/v1/social_months?select=*&order=month&limit=1000')]);
+  S.twm=tw||[];S.smm=sm||[];
   const conf=k=>((cfg||[]).find(c=>c.key===k)||{}).value||'';
   S.tmdb=conf('tmdb');
   try{S.musica=JSON.parse(conf('musica')||'null')}catch(e){S.musica=null}
@@ -101,7 +102,7 @@ async function loadVida(){
   S.aniv=an||[];
   S.vidaOk=!!(t&&e&&n);S.tasks=t||[];S.events=e||[];S.notes=n||[];S.content=c||[];S.board=b||[];
 }
-function vidaClear(){S.musica=null;S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.twm=[];S.movies=[];S.aniv=[];S.vidaOk=false}
+function vidaClear(){S.musica=null;S.tasks=[];S.events=[];S.notes=[];S.content=[];S.board=[];S.twm=[];S.smm=[];S.movies=[];S.aniv=[];S.vidaOk=false}
 async function zsave(table,id,body){
   if(id)await api('/rest/v1/'+table+'?id=eq.'+id,{m:'PATCH',b:body,h:{Prefer:'return=minimal'}});
   else await api('/rest/v1/'+table,{m:'POST',b:body,h:{Prefer:'return=minimal'}});
@@ -373,6 +374,21 @@ function zmonday(iso){const d=zdate(iso),w=(d.getDay()+6)%7;return zadd(iso,-w)}
 const znum=v=>v===null||v===undefined||v===''?null:Number(v);
 const zfmt=(v,d)=>v===null||v===undefined?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d===undefined?1:d});
 /* Twitch mês a mês: histórico vindo do painel da Twitch (tabela twitch_months) */
+/* TikTok e YouTube mês a mês (tabela social_months) */
+function socialBox(){
+  return [['tiktok','TikTok','Seguidores'],['youtube','YouTube','Inscritos']].map(([p,nome,seg])=>{
+    const M=(S.smm||[]).filter(x=>x.platform===p).slice(-12);if(!M.length)return'';
+    const mes=m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5,7)-1]+'/'+m.slice(2,4);
+    const soma=k=>M.reduce((a,x)=>a+Number(x[k]||0),0);
+    const ult=M.slice().reverse().find(x=>x.total_followers!==null),pri=M.find(x=>x.total_followers!==null);
+    const dif=ult&&pri?ult.total_followers-pri.total_followers:null;
+    const top=M.reduce((a,x)=>(x.views||0)>(a.views||0)?x:a,M[0]);
+    const card=(l,v,s)=>`<div class="panel" style="padding:14px 16px"><small class="dim">${l}</small><div class="mono" style="font-size:22px;margin:4px 0">${v}</div><div class="dim" style="font-size:12px">${s}</div></div>`;
+    return `<h5 style="margin:18px 0 2px;font-size:13px">${nome} mês a mês (últimos ${M.length})</h5>
+  <div class="zgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:8px 0">${card('Visualizações',zfmt(soma('views'),0),'no período')}${card(seg,ult?zfmt(ult.total_followers,0):'—',dif===null?'':(dif>0?'+':'')+zfmt(dif,0)+' desde '+mes(pri.month))}${card('Curtidas',zfmt(soma('likes'),0),zfmt(soma('comments'),0)+' comentários · '+zfmt(soma('shares'),0)+' compartilhamentos')}${card('Melhor mês',mes(top.month),zfmt(top.views,0)+' visualizações')}</div>
+  <div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Mês</th><th>Visualizações</th><th>${seg}</th><th>Visitas ao perfil</th><th>Curtidas</th><th>Comentários</th><th>Compart.</th></tr></thead><tbody>${M.slice().reverse().map(x=>`<tr><td>${mes(x.month)}</td>${['views','total_followers','profile_views','likes','comments','shares'].map(k=>`<td class="mono">${zfmt(x[k],0)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }).join('');
+}
 function twitchBox(){
   const M=(S.twm||[]).slice(-12);if(!M.length)return'';
   const mes=m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5,7)-1]+'/'+m.slice(2,4);
@@ -383,8 +399,7 @@ function twitchBox(){
   const card=(l,v,s)=>`<div class="panel" style="padding:14px 16px"><small class="dim">${l}</small><div class="mono" style="font-size:22px;margin:4px 0">${v}</div><div class="dim" style="font-size:12px">${s}</div></div>`;
   return `<h5 style="margin:4px 0 2px;font-size:13px">Twitch mês a mês (últimos ${M.length})</h5>
   <div class="zgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:8px 0">${card('Viewers médios',zfmt(media),'ponderado pelas horas no ar')}${card('Seguidores novos',zfmt(soma('new_followers'),0),total?total.total_followers+' no total em '+mes(total.month):'no período')}${card('Inscrições',zfmt(soma('subs'),0),'no período')}${card('Receita','US$ '+zfmt(soma('revenue_usd'),2),'média de US$ '+zfmt(soma('revenue_usd')/M.length,2)+' por mês (saque: US$ 50)')}</div>
-  <div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Mês</th><th>Horas no ar</th><th>Viewers médios</th><th>Seguidores novos</th><th>Subs</th><th>Receita (US$)</th></tr></thead><tbody>${M.slice().reverse().map(x=>`<tr><td>${mes(x.month)}</td><td class="mono">${zfmt(x.stream_minutes/60,0)}</td><td class="mono">${zfmt(x.avg_viewers)}</td><td class="mono">${zfmt(x.new_followers,0)}</td><td class="mono">${zfmt(x.subs,0)}</td><td class="mono">${zfmt(x.revenue_usd,2)}</td></tr>`).join('')}</tbody></table></div>
-  <h5 style="margin:18px 0 2px;font-size:13px">Placar semanal</h5>`;
+  <div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Mês</th><th>Horas no ar</th><th>Viewers médios</th><th>Seguidores novos</th><th>Subs</th><th>Receita (US$)</th></tr></thead><tbody>${M.slice().reverse().map(x=>`<tr><td>${mes(x.month)}</td><td class="mono">${zfmt(x.stream_minutes/60,0)}</td><td class="mono">${zfmt(x.avg_viewers)}</td><td class="mono">${zfmt(x.new_followers,0)}</td><td class="mono">${zfmt(x.subs,0)}</td><td class="mono">${zfmt(x.revenue_usd,2)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function planoBody(){
   const B=(S.board||[]).slice().sort((a,b)=>a.week_start<b.week_start?-1:1);
@@ -403,7 +418,7 @@ function planoBody(){
     ch=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;display:block;margin:6px 0 4px"><line x1="${pad}" x2="${W-pad}" y1="${y(BASE.viewers)}" y2="${y(BASE.viewers)}" stroke="var(--tx3)" stroke-dasharray="4 4"/><text x="${W-pad}" y="${y(BASE.viewers)-4}" text-anchor="end" font-size="10" fill="var(--tx3)">base ${zfmt(BASE.viewers)}</text>${B.map((x,i)=>{const h=(H-pad)-y(vals[i]),X=pad+i*((W-pad*2)/B.length)+3;return `<rect x="${X}" y="${y(vals[i])}" width="${bw}" height="${Math.max(h,1)}" rx="3" fill="var(--ember)"/><text x="${X+bw/2}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--tx3)">${x.week_start.slice(8)}/${x.week_start.slice(5,7)}</text>`}).join('')}</svg>`;
   }
   const tbl=B.length?`<div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Semana</th><th>Viewers médios</th><th>Views dos shorts</th><th>Seguidores novos</th><th>Lives</th><th>Renda (R$)</th><th></th></tr></thead><tbody>${B.slice().reverse().map(x=>`<tr><td>${zlabel(x.week_start)}</td><td class="mono">${zfmt(x.avg_viewers)}</td><td class="mono">${zfmt(x.short_views,0)}</td><td class="mono">${zfmt(x.new_followers,0)}</td><td class="mono">${x.lives_done===null?'—':x.lives_done}/${x.lives_goal}</td><td class="mono">${zfmt(x.income_brl,2)}</td><td><button class="btn sm ghost" data-zed="semana:${x.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="emp">Nenhuma semana registrada. A primeira é na sexta, 08/01/2027, em 15 minutos.</div>`;
-  return twitchBox()+`<div class="zbar"><span class="dim">Preencha toda sexta. Compare em 31/03: se pelo menos 2 das 3 primeiras métricas subiram 20% ou mais, siga; se nenhuma subiu, troque uma coisa e meça por mais 8 semanas.</span><button class="btn sm" data-zadd="semana">+ Registrar semana</button></div>
+  return twitchBox()+socialBox()+`<h5 style="margin:18px 0 2px;font-size:13px">Placar semanal</h5>`+`<div class="zbar"><span class="dim">Preencha toda sexta. Compare em 31/03: se pelo menos 2 das 3 primeiras métricas subiram 20% ou mais, siga; se nenhuma subiu, troque uma coisa e meça por mais 8 semanas.</span><button class="btn sm" data-zadd="semana">+ Registrar semana</button></div>
   <div class="zgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:10px 0 6px">${row('Viewers médios (últ. 12 sem.)',v,BASE.viewers)}${row('Views por short (últ. 12 sem.)',sh,BASE.shorts,0)}${row('Seguidores novos por semana',avg('new_followers'),null,1)}${`<div class="panel" style="padding:14px 16px"><small class="dim">Lives feitas</small><div class="mono" style="font-size:22px;margin:4px 0">${done===null?'—':done+' de '+goal}</div><div class="dim" style="font-size:12px">renda última semana: R$ ${zfmt(inc,2)}</div></div>`}</div>
   <h5 style="margin:14px 0 2px;font-size:13px">Viewers médios por semana</h5>${ch}${tbl}`;
 }

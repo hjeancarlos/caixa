@@ -115,7 +115,7 @@ document.addEventListener('click',async e=>{
 });
 
 /* ---------- backup ---------- */
-const TAB=['accounts','transactions','vaults','vault_moves','recurring_bills','invoice_payments','tasks','events','notes','content','scoreboard','movies','birthdays','twitch_months'];
+const TAB=['accounts','transactions','vaults','vault_moves','recurring_bills','invoice_payments','tasks','events','notes','content','scoreboard','movies','birthdays','twitch_months','social_months'];
 async function backup(btn){
   btn.disabled=true;
   try{
@@ -127,14 +127,14 @@ async function backup(btn){
   }catch(err){falha(new Error('Backup não saiu: '+err.message))}finally{btn.disabled=false}
 }
 /* restaurar: só ACRESCENTA o que falta; nunca altera nem apaga */
-const ORDEM=['accounts','vaults','recurring_bills','transactions','vault_moves','invoice_payments','tasks','events','notes','content','scoreboard','movies','birthdays','twitch_months'];
-const NOMEB={birthdays:'aniversários',accounts:'contas e cartões',vaults:'metas e investimentos',recurring_bills:'contas fixas',transactions:'lançamentos',vault_moves:'movimentos das metas',invoice_payments:'faturas pagas',tasks:'tarefas',events:'compromissos',notes:'notas',content:'conteúdos',scoreboard:'semanas do placar',movies:'filmes',twitch_months:'meses da Twitch'};
+const ORDEM=['accounts','vaults','recurring_bills','transactions','vault_moves','invoice_payments','tasks','events','notes','content','scoreboard','movies','birthdays','twitch_months','social_months'];
+const NOMEB={birthdays:'aniversários',accounts:'contas e cartões',vaults:'metas e investimentos',recurring_bills:'contas fixas',transactions:'lançamentos',vault_moves:'movimentos das metas',invoice_payments:'faturas pagas',tasks:'tarefas',events:'compromissos',notes:'notas',content:'conteúdos',scoreboard:'semanas do placar',movies:'filmes',twitch_months:'meses da Twitch',social_months:'meses do TikTok e YouTube'};
 async function todos(t,campos){const out=[];for(let i=0;;i+=1000){const p=await api('/rest/v1/'+t+'?select='+campos+'&order=id&limit=1000&offset='+i);out.push(...p);if(p.length<1000)break}return out}
 async function faltando(arq){
   const res=[];
   for(const t of ORDEM){
     const L=Array.isArray(arq[t])?arq[t]:[];if(!L.length)continue;
-    const chave=t==='twitch_months'?'month':t==='scoreboard'?'week_start':t==='invoice_payments'?'account_id,invoice_month':'';
+    const chave=t==='twitch_months'?'month':t==='social_months'?'platform,month':t==='scoreboard'?'week_start':t==='invoice_payments'?'account_id,invoice_month':'';
     const atual=await todos(t,'id'+(chave?','+chave:''));
     const ids=new Set(atual.map(o=>o.id)),ks=chave?new Set(atual.map(o=>chave.split(',').map(c=>o[c]).join('|'))):null;
     const novos=L.filter(o=>o&&o.id&&!ids.has(o.id)&&!(ks&&ks.has(chave.split(',').map(c=>o[c]).join('|')))).map(o=>{const n={...o};delete n.owner_id;return n});
