@@ -200,3 +200,4 @@ create policy dono_social_months on public.social_months for all to authenticate
   using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 revoke all on public.social_months from anon, authenticated;
 grant select, insert, update, delete on public.social_months to authenticated;
+alter table public.social_months add column if not exists avg_viewers numeric, add column if not exists stream_minutes integer, add column if not exists lives integer, add column if not exists new_followers integer, add column if not exists chat_messages integer;
