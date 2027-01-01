@@ -396,7 +396,7 @@ function ztabela(p,M){
     twitch:[['Horas no ar',h],['Viewers médios',n('avg_viewers',1)],['Seguidores novos',n('new_followers')],['Subs',n('subs')],['Receita (US$)',n('revenue_usd',2)]],
     kick:[['Lives',n('lives')],['Horas no ar',h],['Viewers médios',n('avg_viewers',1)],['Seguidores novos',n('new_followers')],['Mensagens no chat',n('chat_messages')]],
     tiktok:[['Visualizações',n('views')],['Seguidores',n('total_followers')],['Visitas ao perfil',n('profile_views')],['Curtidas',n('likes')],['Comentários',n('comments')],['Compart.',n('shares')]],
-    youtube:[['Visualizações',n('views')],['Inscritos',n('total_followers')],['Horas assistidas',x=>zfmt(x.watch_minutes===null?null:x.watch_minutes/60,1)],['Curtidas',n('likes')],['Comentários',n('comments')],['Compart.',n('shares')]]
+    youtube:[['Visualizações',n('views')],['Horas assistidas',x=>zfmt(x.watch_minutes===null?null:x.watch_minutes/60,1)],['Inscritos',n('total_followers')]]
   }[p];
   return `<div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Mês</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${M.slice().reverse().map(x=>`<tr><td>${ZMES(x.month)}</td>${C.map(c=>`<td class="mono">${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
