@@ -156,3 +156,22 @@ begin
 end $$;
 drop trigger if exists tarefa_repetir on public.tasks;
 create trigger tarefa_repetir after update of done on public.tasks for each row execute function public.tarefa_repetir();
+
+-- Twitch mês a mês (histórico do painel da Twitch)
+create table if not exists public.twitch_months (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  month date not null,
+  avg_viewers numeric,
+  new_followers integer,
+  total_followers integer,
+  subs integer,
+  revenue_usd numeric,
+  stream_minutes integer,
+  created_at timestamptz not null default now(),
+  unique (owner_id, month)
+);
+alter table public.twitch_months enable row level security;
+drop policy if exists dono_twitch_months on public.twitch_months;
+create policy dono_twitch_months on public.twitch_months for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
