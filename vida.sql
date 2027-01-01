@@ -175,3 +175,5 @@ alter table public.twitch_months enable row level security;
 drop policy if exists dono_twitch_months on public.twitch_months;
 create policy dono_twitch_months on public.twitch_months for all to authenticated
   using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+revoke all on public.twitch_months from anon, authenticated;
+grant select, insert, update, delete on public.twitch_months to authenticated;
