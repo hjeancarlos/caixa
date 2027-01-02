@@ -4,6 +4,13 @@ const FR=[["Can you give me a hand?","Pode me dar uma mão?"],["I'm on a roll.",
 const MARCOS=[7,30,100,200,365];
 const INICIO='2027-01-01'; /* antes disso a faixa não aparece e nada conta */
 const tarefas=()=>S.tasks.filter(t=>t.project==='Inglês'&&/duolingo/i.test(t.title));
+const conversas=()=>S.tasks.filter(t=>t.project==='Inglês'&&/^conversa/i.test(t.title));
+/* meta de conversa por voz: só tem botão, não conta na sequência do Duolingo */
+function conversa(td){
+  const C=conversas(),ok=C.find(t=>t.done&&t.done_at&&local(t.done_at)===td),a=ok||C.filter(t=>!t.done).sort(tcmp)[0];
+  if(!a)return '';
+  return `<span class="en-c">🎙️ Conversa com o Claude · 5 min<button data-ztk="${a.id}" class="${ok?'un':''}">${ok?'✓ feita · desfazer':'✓ Já fiz'}</button></span>`;
+}
 /* dias da sequência atual no Duolingo, de INICIO para cá */
 function diasDuo(){
   const d=S.duo,out=[];if(!d||!d.ini||!d.fim)return out;
@@ -27,7 +34,7 @@ function faixa(){
   const C=2*Math.PI*30;
   return `<div class="panel md-en ${feito?'ok':''}">
   <div class="en-a"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" class="t"/>${feito?`<circle cx="38" cy="38" r="30" class="p" stroke-dasharray="${C} ${C}"/>`:''}<text x="38" y="${feito?45:40}" text-anchor="middle">${feito?'✓':'10'}</text>${feito?'':'<text x="38" y="52" text-anchor="middle" class="m">min</text>'}</svg>
-    <div><small>INGLÊS · DUOLINGO</small><b>${feito?'Feito por hoje!':'10 minutinhos hoje'}</b><span><a href="https://www.duolingo.com/learn" target="_blank" rel="noopener">Abrir o Duolingo ↗</a>${auto?'<i class="en-ok">confirmado pelo Duolingo</i>':alvo?`<button data-ztk="${alvo.id}" class="${feito?'un':''}">${feito?'desfazer':'✓ Já fiz'}</button>`:''}</span></div></div>
+    <div><small>INGLÊS · DUOLINGO</small><b>${feito?'Feito por hoje!':'10 minutinhos hoje'}</b><span><a href="https://www.duolingo.com/learn" target="_blank" rel="noopener">Abrir o Duolingo ↗</a>${auto?'<i class="en-ok">confirmado pelo Duolingo</i>':alvo?`<button data-ztk="${alvo.id}" class="${feito?'un':''}">${feito?'desfazer':'✓ Já fiz'}</button>`:''}</span>${conversa(td)}</div></div>
   <div class="en-s"><b>${seq}</b><small>${seq===1?'dia seguido':'dias seguidos'}</small><em>${marco?(falta===1?'falta 1':'faltam '+falta)+' para a marca de '+marco:'lenda do bigode'}</em></div>
   <div class="en-g"><div>${grade}</div><small>${dias.size*10} min no total</small></div>
   <div class="en-f"><small>FRASE DO DIA</small><b lang="en">${esc(en)}</b><span>${esc(pt)}</span></div>
@@ -67,6 +74,7 @@ const s=document.createElement('style');s.textContent=`
 .en-a b{display:block;font-size:18px;margin:2px 0 7px}.en-a span{display:flex;gap:8px;align-items:center}
 .en-a a,.en-a button{border:1px solid var(--line2);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--tx);text-decoration:none}
 .en-a a{background:#d98e55;border-color:#d98e55;color:#17130f;font-weight:600}
+.en-a span.en-c{margin-top:8px;font-size:12px;color:var(--tx2)}
 .en-ok{font-style:normal;font-size:12px;color:var(--pos)}
 .en-a button:hover{border-color:var(--pos)}.en-a button.un{border:0;color:var(--tx3);padding:5px 4px}
 .en-s{text-align:center;min-width:130px}.en-s b{display:block;font-size:34px;font-weight:600;line-height:1;color:var(--ember)}.en-s em{display:block;font-style:normal;font-size:11.5px;color:var(--tx2);margin-top:3px}
