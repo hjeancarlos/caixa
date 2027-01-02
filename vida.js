@@ -519,10 +519,10 @@ function fxMedalhas(L){
   return [['🎬','Estreia',V.length,1,'assistir o 1º título'],['🍿','Pipoqueiro',V.length,5,'assistir 5'],['🎞️','Maratonista',V.length,10,'assistir 10'],['🏆','Cinéfilo',V.length,20,'assistir 20'],['🎭','Eclético',g,4,'4 gêneros diferentes'],['⭐','Obra-prima',V.filter(m=>m.rating===5).length,1,'dar 5 estrelas'],['🤝','A pedido',V.filter(m=>m.suggested_by).length,1,'assistir uma indicação']]
     .map(([i,n,q,meta,d])=>`<div class="fx-md ${q>=meta?'ok':''}" title="${d}"><i>${i}</i><b>${n}</b><small>${q>=meta?'conquistada':q+'/'+meta+' · '+d}</small></div>`).join('');
 }
-/* ---------- Catálogo: tudo o que está nos streamings (status 'catalogo'). Carrega por página, fora da fila e do sorteio ---------- */
+/* ---------- Aba Filmes: minha fila, assistidos e catálogo dos streamings (status 'catalogo', carregado por página). Mesmos filtros nos três ---------- */
 const CAT_S=[['','Todos'],['HBO Max','HBO Max'],['Prime','Prime'],['Disney+','Disney+']];
 const CAT_G=['Ação','Animação','Aventura','Comédia','Crime','Documentário','Drama','Família','Fantasia','Faroeste','Ficção científica','Guerra','História','Mistério','Música','Romance','Terror','Thriller'];
-const catF={s:'',g:'',q:'',o:'pop'};let catVez=0;
+const catF={v:'fila',s:'',g:'',q:'',o:'pad'};let catVez=0;
 const catAchar=id=>(S.movies||[]).find(x=>x.id===id)||(S.cat||[]).find(x=>x.id===id);
 async function catContar(){
   const r=await fetch(SB+'/rest/v1/movies?select=id&status=eq.catalogo'+catFiltro(),{method:'HEAD',headers:{apikey:KEY,Authorization:'Bearer '+S.tok,Prefer:'count=exact'}});
@@ -533,7 +533,8 @@ function catFiltro(){
   return (catF.s?'&streaming=ilike.'+e('*'+catF.s+'*'):'')+(catF.g?'&genre=ilike.'+e('*'+catF.g+'*'):'')+(q?'&title=ilike.'+e('*'+q+'*'):'');
 }
 async function catBuscar(mais){
-  const vez=++catVez,ord={pop:'popularity.desc.nullslast,title',az:'title',ano:'year.desc.nullslast,title'}[catF.o];
+  if(catF.v!=='catalogo'){++catVez;const g=document.getElementById('fxcat-g');if(g)g.innerHTML=minhaGrade();return}
+  const vez=++catVez,ord={pad:'popularity.desc.nullslast,title',az:'title',ano:'year.desc.nullslast,title'}[catF.o];
   const de=mais?(S.cat||[]).length:0;
   const[L,n]=await Promise.all([api('/rest/v1/movies?select=*&status=eq.catalogo'+catFiltro()+'&order='+ord+',id&limit=60&offset='+de),mais?S.catN:catContar()]);
   if(vez!==catVez)return;
@@ -541,11 +542,22 @@ async function catBuscar(mais){
   const g=document.getElementById('fxcat-g');if(!g)return;
   g.innerHTML=S.cat.length?`<p class="fx-cat-n">${n.toLocaleString('pt-BR')} filmes</p><div class="fx-g">${S.cat.map(filmeCard).join('')}</div>${S.cat.length<n?'<button class="btn ghost fx-cat-m" data-catm="1">Mostrar mais</button>':''}`:'<div class="emp">Nenhum filme com esse filtro.</div>';
 }
+/* minha fila e assistidos já estão na memória: filtra aqui mesmo */
+const semAcento=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function minhaGrade(){
+  const q=semAcento(catF.q).trim(),tem=(campo,v)=>!v||semAcento(campo).includes(semAcento(v));
+  const L=(S.movies||[]).filter(m=>m.status===catF.v&&tem(m.streaming,catF.s)&&tem(m.genre,catF.g)&&tem(m.title,q));
+  const az=(a,b)=>a.title.localeCompare(b.title,'pt-BR');
+  L.sort(catF.o==='az'?az:catF.o==='ano'?(a,b)=>(b.year||0)-(a.year||0)||az(a,b):catF.v==='fila'?ordemSaida:()=>0);
+  if(L.length)return `<p class="fx-cat-n">${L.length} ${L.length===1?'filme':'filmes'}</p><div class="fx-g">${L.map(filmeCard).join('')}</div>`;
+  return `<div class="emp">${q||catF.s||catF.g?'Nenhum filme com esse filtro.':'Nada aqui ainda.'}</div>`;
+}
 function catBody(){
   const chip=(k,v,n)=>`<button type="button" class="${catF[k]===v?'on':''}" data-catk="${k}" data-catv="${esc(v)}">${esc(n)}</button>`;
-  setTimeout(()=>catBuscar().catch(e=>{const g=document.getElementById('fxcat-g');if(g)g.textContent=e.message}));
-  return `<div class="fx-cat"><div class="fx-cat-t"><input id="fxcat-q" type="search" placeholder="Buscar filme pelo nome" aria-label="Buscar no catálogo" value="${esc(catF.q)}"><select data-cato aria-label="Ordem">${[['pop','Mais populares'],['ano','Mais novos'],['az','A–Z']].map(([k,n])=>`<option value="${k}" ${catF.o===k?'selected':''}>${n}</option>`).join('')}</select></div>
-  <div class="fx-chips s">${CAT_S.map(([v,n])=>chip('s',v,n)).join('')}</div><div class="fx-chips">${chip('g','','Todos os gêneros')+CAT_G.map(g=>chip('g',g,g)).join('')}</div><div id="fxcat-g"><div class="emp">Carregando…</div></div></div>`;
+  const nuvem=catF.v==='catalogo',n=v=>(S.movies||[]).filter(m=>m.status===v).length;
+  if(nuvem)setTimeout(()=>catBuscar().catch(e=>{const g=document.getElementById('fxcat-g');if(g)g.textContent=e.message}));
+  return `<div class="fx-cat"><div class="fx-chips s fx-src">${chip('v','fila','Minha fila · '+n('fila'))+chip('v','visto','Assistidos · '+n('visto'))+chip('v','catalogo','🎞️ Catálogo')}</div><div class="fx-cat-t"><input id="fxcat-q" type="search" placeholder="Buscar filme pelo nome" aria-label="Buscar filme" value="${esc(catF.q)}"><select data-cato aria-label="Ordem">${[['pad','Ordem padrão'],['ano','Mais novos'],['az','A–Z']].map(([k,n])=>`<option value="${k}" ${catF.o===k?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="fx-chips s">${CAT_S.map(([v,n])=>chip('s',v,n)).join('')}</div><div class="fx-chips">${chip('g','','Todos os gêneros')+CAT_G.map(g=>chip('g',g,g)).join('')}</div><div id="fxcat-g">${nuvem?'<div class="emp">Carregando…</div>':minhaGrade()}</div></div>`;
 }
 let catT;
 document.addEventListener('input',e=>{if(e.target.id!=='fxcat-q')return;catF.q=e.target.value;clearTimeout(catT);catT=setTimeout(()=>catBuscar().catch(()=>{}),350)});
@@ -556,20 +568,19 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-catm]'))catBuscar(true).catch(x=>alert(x.message));
 });
 function filmesBody(){
-  const L=S.movies||[],datas=flixDatas().slice(0,8),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto'),f=S.fxf||'todos';
+  const L=S.movies||[],datas=flixDatas().slice(0,8),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto'),f=S.fxf==='oscar'?'oscar':'filmes';
   const notas=vistos.filter(m=>m.rating),media=notas.length?(notas.reduce((s,m)=>s+m.rating,0)/notas.length).toFixed(1).replace('.',','):'—';
   const ses=datas.map((d,i)=>{const m=filmeDe(d),dia=WDL[zdate(d).getDay()].slice(0,3)+' · '+fdm(d);return `<div class="fx-o ${i?'':'px'}"><button class="fx-ob" ${m?`data-zed="filme:${m.id}"`:`data-zsort="${d}"`}><i style="${m&&m.poster?`background-image:url('${TIMG}w185${esc(m.poster)}')`:''}">${m&&m.poster?'':m?'🎬':'🎲'}</i><b>${m?esc(m.title):'Sortear'}</b></button><label class="fx-dt" title="Mudar o dia"><span>${dia} ✎</span><input type="date" data-flixd="${d}" value="${d}" min="${today()}" aria-label="Mudar o dia da sessão"></label><button class="fx-rm" data-flixx="${d}" title="Tirar esta sessão" aria-label="Tirar a sessão de ${fdm(d)}">×</button></div>`}).join('')
     +`<div class="fx-o fx-nova"><label class="fx-dt" title="Marcar sessão em um dia"><i>+</i><b>Nova sessão</b><small>escolha o dia</small><input type="date" data-flixd="" min="${today()}" aria-label="Dia da nova sessão"></label></div>`;
-  const lista=f==='fila'?fila:f==='visto'?vistos:f==='oscar'?L.filter(doOscar).sort((a,b)=>(a.session_date||'9')<(b.session_date||'9')?-1:1):L.slice().sort((a,b)=>(a.status==='visto')-(b.status==='visto'));
-  if(f==='todos'||f==='fila')lista.sort(ordemSaida);
+  const oscar=L.filter(doOscar).sort((a,b)=>(a.session_date||'9')<(b.session_date||'9')?-1:1);
   return `<div class="fx">
   <header class="fx-bn"><img class="fx-lg" src="bigoflix.webp" alt="BigoFlix" width="489" height="420"><div class="fx-in"><span>Próximas sessões, fila e o que já foi assistido</span><div class="fx-st"><div><b>${L.length}</b><small>títulos</small></div><div><b>${fila.length}</b><small>na fila</small></div><div><b>${vistos.length}</b><small>assistidos</small></div><div><b>${media}</b><small>nota média</small></div></div><div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div></div></header>
   ${S.tmdb?'':`<div class="fx-k"><b>Ligar a busca automática de capas</b><span>Crie uma chave gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> (uso “Developer”) e cole aqui. Só precisa fazer isso uma vez.</span><input id="tk_in" type="password" autocomplete="off" placeholder="Chave da API"><button class="btn sm" data-ztmdb="chave">Salvar chave</button><div class="err" id="tk_e"></div></div>`}
   <div class="fx-top"><div class="fx-os">${ses}</div>${oscarCaixa(L)}</div>
   ${fxExtras(L,datas)}
-  <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length],['oscar','🏆 Oscar',L.filter(doOscar).length],['catalogo','🎞️ Catálogo','']].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}<button class="fx-bm ${S.fxm?'ab':''}" data-zfxm="1" aria-expanded="${!!S.fxm}">🏅 Medalhas <span>${(fxMedalhas(L).match(/fx-md ok/g)||[]).length}/7</span></button></div>
+  <div class="fx-tb">${[['filmes','Filmes',''],['oscar','🏆 Oscar',oscar.length]].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}<button class="fx-bm ${S.fxm?'ab':''}" data-zfxm="1" aria-expanded="${!!S.fxm}">🏅 Medalhas <span>${(fxMedalhas(L).match(/fx-md ok/g)||[]).length}/7</span></button></div>
   ${S.fxm?`<div class="fx-ms">${fxMedalhas(L)}</div>`:''}
-  ${f==='catalogo'?catBody():lista.length?`<div class="fx-g">${lista.map(filmeCard).join('')}</div>`:'<div class="emp">Nada aqui ainda.</div>'}
+  ${f==='filmes'?catBody():oscar.length?`<div class="fx-g">${oscar.map(filmeCard).join('')}</div>`:'<div class="emp">Nada aqui ainda.</div>'}
   <p class="fx-c">Capas e informações: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (este app usa a API do TMDB, mas não é endossado nem certificado por ele). Onde assistir: JustWatch.</p></div>`;
 }
 const flixEventos=d=>S.events.filter(e=>/bigoflix/i.test(e.title)&&e.ev_date===d);
@@ -709,7 +720,7 @@ function filmeForm(id){
 .fx-md.ok{border-color:#cfae7888}.fx-md.ok i{filter:none;opacity:1}
 .fx-tb{display:flex;justify-content:center;gap:34px;border-top:1px solid var(--line);margin-bottom:10px}.fx-tb button{padding:10px 2px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3);border-top:2px solid transparent;margin-top:-1px}.fx-tb button.on{color:var(--tx);border-top-color:var(--ember)}.fx-tb span{opacity:.6}.fx-tb .fx-bm{color:#cfae78}.fx-tb .fx-bm.ab{color:var(--tx)}
 .fx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
-.fx-cat{display:grid;gap:10px}.fx-cat-t{display:flex;gap:8px}.fx-cat-t input{flex:1;min-width:0}.fx-cat-t select{width:auto}
+.fx-cat{display:grid;gap:10px}.fx-cat-t{display:flex;gap:8px}.fx-cat-t input{flex:1;min-width:0}.fx-cat-t select{width:auto}.fx-src{justify-content:center}
 .fx-chips{display:flex;flex-wrap:wrap;gap:6px}.fx-chips button{padding:5px 12px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;color:var(--tx3)}.fx-chips.s button{font-weight:600;padding:7px 16px}.fx-chips button.on{background:#d98e55;border-color:#d98e55;color:#17130f}
 .fx-cat-n{margin:4px 0 8px;font-size:12px;color:var(--tx3)}.fx-cat-m{display:block;margin:14px auto 0}
 .fx-p{position:relative;aspect-ratio:2/3;overflow:hidden;color:#e8eaed;display:flex;align-items:flex-end;text-align:left}
