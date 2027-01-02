@@ -588,6 +588,7 @@ async function tirarSessao(d){
   const h={Prefer:'return=minimal'};
   for(const e of flixEventos(d))await api('/rest/v1/events?id=eq.'+e.id,{m:'DELETE',h});
   await api('/rest/v1/movies?session_date=eq.'+d,{m:'PATCH',b:{session_date:null},h});
+  await devolverAoCatalogo();
   await refreshAll();
 }
 document.addEventListener('click',e=>{
@@ -597,25 +598,41 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const i=e.target.closest('[data-flixd]');if(i)mudarSessao(i.dataset.flixd,i.value).catch(err=>alert(err.message))});
 const so3=()=>{try{return localStorage.getItem('tj_so3')!=='0'}catch(e){return true}};
 const CLIMAS=[['terror','👻 Terror',m=>/terror/i.test(m.genre||'')],['suspense','🔪 Suspense',m=>/thriller|mist[eé]rio|suspense|crime/i.test(m.genre||'')],['fim','☄️ Fim do mundo',m=>/fic|a[cç][aã]o|aventura/i.test(m.genre||'')],['jogo','🎮 De jogo',m=>/jogo/i.test(m.notes||'')],['','🎲 Surpresa',()=>true]];
+/* O sorteio também puxa do catálogo, só filme bem avaliado (nota 6,5+ com 300+ votos). O que sair da sessão volta para o catálogo */
+const DO_CAT='Sorteado do catálogo';
+const comCat=()=>{try{return localStorage.getItem('tj_cat')!=='0'}catch(e){return true}};
+const GEN_CLIMA={terror:['Terror'],suspense:['Thriller','Mistério','Crime'],fim:['Ficção','Ação','Aventura'],'':[]};
+async function sortearCatalogo(clima){
+  const g=GEN_CLIMA[clima||''];if(!g||!comCat())return null;
+  const q='&status=eq.catalogo&vote=gte.6.5&votes=gte.300&genre=not.ilike.'+encodeURIComponent('*Document*')+(g.length?'&or=('+g.map(x=>'genre.ilike.'+encodeURIComponent('*'+x+'*')).join(',')+')':'');
+  const r=await fetch(SB+'/rest/v1/movies?select=id'+q,{method:'HEAD',headers:{apikey:KEY,Authorization:'Bearer '+S.tok,Prefer:'count=exact'}});
+  const n=+((r.headers.get('content-range')||'').split('/')[1]||0);if(!n)return null;
+  return (await api('/rest/v1/movies?select=*'+q+'&order=id&limit=1&offset='+Math.floor(Math.random()*n)))[0]||null;
+}
+const devolverAoCatalogo=()=>api('/rest/v1/movies?status=eq.fila&session_date=is.null&notes=eq.'+encodeURIComponent(DO_CAT),{m:'PATCH',b:{status:'catalogo',notes:null},h:{Prefer:'return=minimal'}});
 async function sortearSessao(d,clima){
   if(!d){alert('Todas as sessões já têm filme. Crie uma nova sessão.');return}
   const c=CLIMAS.find(x=>x[0]===(clima||''))||CLIMAS[4];
   const f=S.movies.filter(m=>m.status==='fila'&&!(m.session_date>=today())&&c[2](m)&&(!so3()||/prime|hbo|disney/i.test(m.streaming||'')));
-  if(!f.length){alert(so3()?'Nenhum título desse clima no Prime, HBO ou Disney. Desmarque o filtro ou busque as capas.':'Nenhum título desse clima na fila.');return}
-  const m=f[Math.floor(Math.random()*f.length)],h={Prefer:'return=minimal'};
+  /* metade das vezes vem da sua fila, metade do catálogo */
+  const doCat=!f.length||Math.random()<.5?await sortearCatalogo(clima):null;
+  if(!doCat&&!f.length){alert(so3()?'Nenhum título desse clima no Prime, HBO ou Disney. Desmarque o filtro ou busque as capas.':'Nenhum título desse clima na fila.');return}
+  const m=doCat||f[Math.floor(Math.random()*f.length)],h={Prefer:'return=minimal'};
   await api('/rest/v1/movies?session_date=eq.'+d,{m:'PATCH',b:{session_date:null},h});
-  await api('/rest/v1/movies?id=eq.'+m.id,{m:'PATCH',b:{session_date:d},h});
+  await api('/rest/v1/movies?id=eq.'+m.id,{m:'PATCH',b:doCat?{session_date:d,status:'fila',notes:DO_CAT}:{session_date:d},h});
+  await devolverAoCatalogo();
   await refreshAll();
 }
 function fxExtras(L,datas){
   const d=datas[0],m=d?filmeDe(d):null,n=d?dayDiff(d):0,livre=datas.find(x=>!filmeDe(x));
   const vistos=L.filter(x=>x.status==='visto').slice(-8).reverse();
   const ingresso=`<article class="fx-c3 fx-ing"><h4>Próximo ingresso</h4>${d?`<div class="fx-tk">${m&&m.poster?`<img src="${TIMG}w185${esc(m.poster)}" alt="">`:'<i>🎟️</i>'}<div><b>${m?esc(m.title):'Filme a sortear'}</b><small>${fdm(d)} · ${n===0?'é hoje':n===1?'amanhã':'em '+n+' dias'}</small>${m?`<small>${[m.runtime?m.runtime+' min':'',m.streaming].filter(Boolean).map(esc).join(' · ')}</small><p>${esc(m.overview||'')}</p><button class="btn sm fx-capa" data-capa="${m.id}">🖼️ Capa do Discord</button>`:''}</div></div>`:'<p>Nenhuma sessão marcada.</p>'}</article>`;
-  const clima=`<article class="fx-c3"><h4>Qual o clima?</h4><p>${livre?'Sorteia o filme da sessão de '+fdm(livre)+'.':d?'Troca o filme da sessão de '+fdm(d)+'.':'Crie uma sessão primeiro.'}</p><div class="fx-cl">${CLIMAS.map(([k,r])=>`<button data-clima="${k}" data-dia="${livre||d||''}">${r}</button>`).join('')}</div><label class="fx-so"><input type="checkbox" data-so3 ${so3()?'checked':''}> Só Prime, HBO e Disney</label></article>`;
+  const clima=`<article class="fx-c3"><h4>Qual o clima?</h4><p>${livre?'Sorteia o filme da sessão de '+fdm(livre)+'.':d?'Troca o filme da sessão de '+fdm(d)+'.':'Crie uma sessão primeiro.'}</p><div class="fx-cl">${CLIMAS.map(([k,r])=>`<button data-clima="${k}" data-dia="${livre||d||''}">${r}</button>`).join('')}</div><label class="fx-so"><input type="checkbox" data-so3 ${so3()?'checked':''}> Só Prime, HBO e Disney</label><label class="fx-so"><input type="checkbox" data-comcat ${comCat()?'checked':''}> Surpresas do catálogo</label></article>`;
   const canhotos=`<article class="fx-c3"><h4>Canhotos guardados</h4>${vistos.length?`<div class="fx-cn">${vistos.map(x=>`<button data-zed="filme:${x.id}"><b>${esc(x.title)}</b><small>${x.rating?'★'.repeat(x.rating):'sem nota'}</small></button>`).join('')}</div>`:'<p>Cada filme assistido vira um canhoto aqui, com a sua nota. O primeiro sai depois da próxima sessão.</p>'}</article>`;
   return `<div class="fx-3">${ingresso}${clima}${canhotos}</div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-clima]');if(b)sortearSessao(b.dataset.dia,b.dataset.clima).catch(err=>alert(err.message))});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-comcat]');if(c)try{localStorage.setItem('tj_cat',c.checked?'1':'0')}catch(x){}});
 document.addEventListener('change',e=>{const c=e.target.closest('[data-so3]');if(c)try{localStorage.setItem('tj_so3',c.checked?'1':'0')}catch(x){}});
 async function marcarSessao(d,id){
   if(d)await api('/rest/v1/movies?session_date=eq.'+d+(id?'&id=neq.'+id:''),{m:'PATCH',b:{session_date:null},h:{Prefer:'return=minimal'}});
