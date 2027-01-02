@@ -9,7 +9,7 @@ const conversas=()=>S.tasks.filter(t=>t.project==='Inglês'&&/^conversa/i.test(t
 function conversa(td){
   const C=conversas(),ok=C.find(t=>t.done&&t.done_at&&local(t.done_at)===td),a=ok||C.filter(t=>!t.done).sort(tcmp)[0];
   if(!a)return '';
-  return `<span class="en-c">🎙️ Conversa com o Claude · 5 min<button data-ztk="${a.id}" class="${ok?'un':''}">${ok?'✓ feita · desfazer':'✓ Já fiz'}</button></span>`;
+  return `<span class="en-c">🎙️ Conversa · 5 min<a href="https://claude.ai/new?q=${encodeURIComponent("Let's do our 5-minute English practice. I'm a beginner, correct me at the end.")}" target="_blank" rel="noopener">Abrir o Claude ↗</a><button data-ztk="${a.id}" class="${ok?'un':''}">${ok?'✓ feita · desfazer':'✓ Já fiz'}</button></span>`;
 }
 /* dias da sequência atual no Duolingo, de INICIO para cá */
 function diasDuo(){
