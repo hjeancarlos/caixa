@@ -89,7 +89,7 @@ async function fundo(p){
 const fechar=()=>{const e=document.getElementById('cp');if(e)e.remove();C=null};
 
 async function abrir(id){
-  const m=(S.movies||[]).find(x=>x.id===id);if(!m)return;
+  const m=catAchar(id);if(!m)return;
   if(!S.tmdb){alert('Ligue a busca de capas (chave do TMDB) na aba BigoFlix primeiro.');return}
   fechar();
   const o=document.createElement('div');o.id='cp';o.className='modal on';

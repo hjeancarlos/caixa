@@ -88,7 +88,7 @@ async function loadVida(){
     g('/rest/v1/notes?select=*&order=pinned.desc,updated_at.desc&limit=2000'),
     g('/rest/v1/content?select=*&order=created_at&limit=2000'),
     g('/rest/v1/scoreboard?select=*&order=week_start.desc&limit=200'),
-    g('/rest/v1/movies?select=*&order=created_at&limit=2000'),
+    g('/rest/v1/movies?select=*&status=neq.catalogo&order=created_at&limit=2000'),
     g('/rest/v1/settings?select=key,value&key=in.(tmdb,payback,musica)'),
     g('/rest/v1/birthdays?select=*&order=month,day,name&limit=2000'),
     g('/rest/v1/twitch_months?select=*&order=month&limit=600'),
@@ -519,6 +519,42 @@ function fxMedalhas(L){
   return [['🎬','Estreia',V.length,1,'assistir o 1º título'],['🍿','Pipoqueiro',V.length,5,'assistir 5'],['🎞️','Maratonista',V.length,10,'assistir 10'],['🏆','Cinéfilo',V.length,20,'assistir 20'],['🎭','Eclético',g,4,'4 gêneros diferentes'],['⭐','Obra-prima',V.filter(m=>m.rating===5).length,1,'dar 5 estrelas'],['🤝','A pedido',V.filter(m=>m.suggested_by).length,1,'assistir uma indicação']]
     .map(([i,n,q,meta,d])=>`<div class="fx-md ${q>=meta?'ok':''}" title="${d}"><i>${i}</i><b>${n}</b><small>${q>=meta?'conquistada':q+'/'+meta+' · '+d}</small></div>`).join('');
 }
+/* ---------- Catálogo: tudo o que está nos streamings (status 'catalogo'). Carrega por página, fora da fila e do sorteio ---------- */
+const CAT_S=[['','Todos'],['HBO Max','HBO Max'],['Prime','Prime'],['Disney+','Disney+']];
+const CAT_G=['Ação','Animação','Aventura','Comédia','Crime','Documentário','Drama','Família','Fantasia','Faroeste','Ficção científica','Guerra','História','Mistério','Música','Romance','Terror','Thriller'];
+const catF={s:'',g:'',q:'',o:'pop'};let catVez=0;
+const catAchar=id=>(S.movies||[]).find(x=>x.id===id)||(S.cat||[]).find(x=>x.id===id);
+async function catContar(){
+  const r=await fetch(SB+'/rest/v1/movies?select=id&status=eq.catalogo'+catFiltro(),{method:'HEAD',headers:{apikey:KEY,Authorization:'Bearer '+S.tok,Prefer:'count=exact'}});
+  return +((r.headers.get('content-range')||'').split('/')[1]||0);
+}
+function catFiltro(){
+  const e=encodeURIComponent,q=catF.q.replace(/[*%(),]/g,' ').trim();
+  return (catF.s?'&streaming=ilike.'+e('*'+catF.s+'*'):'')+(catF.g?'&genre=ilike.'+e('*'+catF.g+'*'):'')+(q?'&title=ilike.'+e('*'+q+'*'):'');
+}
+async function catBuscar(mais){
+  const vez=++catVez,ord={pop:'popularity.desc.nullslast,title',az:'title',ano:'year.desc.nullslast,title'}[catF.o];
+  const de=mais?(S.cat||[]).length:0;
+  const[L,n]=await Promise.all([api('/rest/v1/movies?select=*&status=eq.catalogo'+catFiltro()+'&order='+ord+',id&limit=60&offset='+de),mais?S.catN:catContar()]);
+  if(vez!==catVez)return;
+  S.cat=mais?S.cat.concat(L):L;S.catN=n;
+  const g=document.getElementById('fxcat-g');if(!g)return;
+  g.innerHTML=S.cat.length?`<p class="fx-cat-n">${n.toLocaleString('pt-BR')} filmes</p><div class="fx-g">${S.cat.map(filmeCard).join('')}</div>${S.cat.length<n?'<button class="btn ghost fx-cat-m" data-catm="1">Mostrar mais</button>':''}`:'<div class="emp">Nenhum filme com esse filtro.</div>';
+}
+function catBody(){
+  const chip=(k,v,n)=>`<button type="button" class="${catF[k]===v?'on':''}" data-catk="${k}" data-catv="${esc(v)}">${esc(n)}</button>`;
+  setTimeout(()=>catBuscar().catch(e=>{const g=document.getElementById('fxcat-g');if(g)g.textContent=e.message}));
+  return `<div class="fx-cat"><div class="fx-cat-t"><input id="fxcat-q" type="search" placeholder="Buscar filme pelo nome" aria-label="Buscar no catálogo" value="${esc(catF.q)}"><select data-cato aria-label="Ordem">${[['pop','Mais populares'],['ano','Mais novos'],['az','A–Z']].map(([k,n])=>`<option value="${k}" ${catF.o===k?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="fx-chips s">${CAT_S.map(([v,n])=>chip('s',v,n)).join('')}</div><div class="fx-chips">${chip('g','','Todos os gêneros')+CAT_G.map(g=>chip('g',g,g)).join('')}</div><div id="fxcat-g"><div class="emp">Carregando…</div></div></div>`;
+}
+let catT;
+document.addEventListener('input',e=>{if(e.target.id!=='fxcat-q')return;catF.q=e.target.value;clearTimeout(catT);catT=setTimeout(()=>catBuscar().catch(()=>{}),350)});
+document.addEventListener('change',e=>{if(e.target.matches('[data-cato]')){catF.o=e.target.value;catBuscar().catch(x=>alert(x.message))}});
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-catk]');
+  if(c){catF[c.dataset.catk]=c.dataset.catv;c.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===c));catBuscar().catch(x=>alert(x.message))}
+  if(e.target.closest('[data-catm]'))catBuscar(true).catch(x=>alert(x.message));
+});
 function filmesBody(){
   const L=S.movies||[],datas=flixDatas().slice(0,8),fila=L.filter(m=>m.status==='fila'),vistos=L.filter(m=>m.status==='visto'),f=S.fxf||'todos';
   const notas=vistos.filter(m=>m.rating),media=notas.length?(notas.reduce((s,m)=>s+m.rating,0)/notas.length).toFixed(1).replace('.',','):'—';
@@ -531,9 +567,9 @@ function filmesBody(){
   ${S.tmdb?'':`<div class="fx-k"><b>Ligar a busca automática de capas</b><span>Crie uma chave gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> (uso “Developer”) e cole aqui. Só precisa fazer isso uma vez.</span><input id="tk_in" type="password" autocomplete="off" placeholder="Chave da API"><button class="btn sm" data-ztmdb="chave">Salvar chave</button><div class="err" id="tk_e"></div></div>`}
   <div class="fx-top"><div class="fx-os">${ses}</div>${oscarCaixa(L)}</div>
   ${fxExtras(L,datas)}
-  <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length],['oscar','🏆 Oscar',L.filter(doOscar).length]].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}<button class="fx-bm ${S.fxm?'ab':''}" data-zfxm="1" aria-expanded="${!!S.fxm}">🏅 Medalhas <span>${(fxMedalhas(L).match(/fx-md ok/g)||[]).length}/7</span></button></div>
+  <div class="fx-tb">${[['todos','Todos',L.length],['fila','Na fila',fila.length],['visto','Assistidos',vistos.length],['oscar','🏆 Oscar',L.filter(doOscar).length],['catalogo','🎞️ Catálogo','']].map(([k,n,q])=>`<button class="${f===k?'on':''}" data-zfxf="${k}">${n} <span>${q}</span></button>`).join('')}<button class="fx-bm ${S.fxm?'ab':''}" data-zfxm="1" aria-expanded="${!!S.fxm}">🏅 Medalhas <span>${(fxMedalhas(L).match(/fx-md ok/g)||[]).length}/7</span></button></div>
   ${S.fxm?`<div class="fx-ms">${fxMedalhas(L)}</div>`:''}
-  ${lista.length?`<div class="fx-g">${lista.map(filmeCard).join('')}</div>`:'<div class="emp">Nada aqui ainda.</div>'}
+  ${f==='catalogo'?catBody():lista.length?`<div class="fx-g">${lista.map(filmeCard).join('')}</div>`:'<div class="emp">Nada aqui ainda.</div>'}
   <p class="fx-c">Capas e informações: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> (este app usa a API do TMDB, mas não é endossado nem certificado por ele). Onde assistir: JustWatch.</p></div>`;
 }
 const flixEventos=d=>S.events.filter(e=>/bigoflix/i.test(e.title)&&e.ev_date===d);
@@ -585,7 +621,7 @@ async function marcarSessao(d,id){
   if(d)await api('/rest/v1/movies?session_date=eq.'+d+(id?'&id=neq.'+id:''),{m:'PATCH',b:{session_date:null},h:{Prefer:'return=minimal'}});
 }
 function filmeForm(id){
-  const m=id?S.movies.find(x=>x.id===id):null,v=m||{kind:'filme',status:'fila'};
+  const m=id?catAchar(id):null,v=m||{kind:'filme',status:'fila'};
   const datas=[...new Set([v.session_date,...flixDatas()].filter(Boolean))].sort();
   const op=(o,c)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${String(c??'')===k?'selected':''}>${l}</option>`).join('');
   openForm(`<div class="mh"><h4>${m?'Editar título':'Novo título'}</h4><button class="xb" data-close="1" aria-label="Fechar">×</button></div><div class="mbody">
@@ -594,11 +630,12 @@ function filmeForm(id){
   <div class="row2"><div><label>Tipo</label><select id="fm_k">${op({filme:'Filme',serie:'Série',anime:'Anime'},v.kind)}</select></div><div><label>Ano</label><input id="fm_y" inputmode="numeric" value="${v.year||''}"></div></div>
   <div class="row2"><div><label>Gênero</label><input id="fm_g" value="${esc(v.genre||'')}" placeholder="Terror, comédia, ação…"></div><div><label>Onde assistir</label><input id="fm_s" value="${esc(v.streaming||'')}" placeholder="Prime, Max, Disney+"></div></div>
   <div class="row2"><div><label>Sessão do BIGOFLIX</label><select id="fm_d"><option value="">Sem data</option>${datas.map(d=>`<option value="${d}" ${v.session_date===d?'selected':''}>${fdm(d)}/${d.slice(0,4)}</option>`).join('')}</select></div><div><label>Quem indicou</label><input id="fm_q" value="${esc(v.suggested_by||'')}" placeholder="@ do bigodinho"></div></div>
-  <div class="row2"><div><label>Situação</label><select id="fm_st">${op({fila:'Na fila',visto:'Já assistido'},v.status)}</select></div><div><label>Nota</label><select id="fm_n">${op({'':'—',1:'★',2:'★★',3:'★★★',4:'★★★★',5:'★★★★★'},v.rating||'')}</select></div></div>
+  <div class="row2"><div><label>Situação</label><select id="fm_st">${op(v.status==='catalogo'?{catalogo:'Só no catálogo',fila:'Na fila',visto:'Já assistido'}:{fila:'Na fila',visto:'Já assistido'},v.status)}</select></div><div><label>Nota</label><select id="fm_n">${op({'':'—',1:'★',2:'★★',3:'★★★',4:'★★★★',5:'★★★★★'},v.rating||'')}</select></div></div>
   <label class="fx-so"><input type="checkbox" id="fm_o" ${doOscar(v)?'checked':''}> Filme do Oscar 2027</label>
   <div class="err" id="fm_e"></div><div class="acts">${m?`<button class="btn danger" id="fm_x" style="margin-right:auto">Apagar</button>`:''}<button class="btn ghost" data-close="1">Cancelar</button>${m?`<button class="btn ghost" type="button" data-capa="${m.id}">🖼️ Capa do Discord</button>`:''}<button class="btn" id="fm_ok">Salvar</button></div></div>`);
   const ex={poster:v.poster||null,overview:v.overview||null,runtime:v.runtime||null,tmdb_id:v.tmdb_id||null};
   const info=()=>{$('#fm_i').innerHTML=ex.poster||ex.overview?`${ex.poster?`<img src="${TIMG}w154${esc(ex.poster)}" alt="">`:''}<p>${ex.runtime?`<b>${ex.runtime} min</b><br>`:''}${esc(ex.overview||'')}</p>`:''};info();
+  if(S.tmdb&&ex.tmdb_id&&!ex.runtime&&v.status==='catalogo')tmdbInfo({id:ex.tmdb_id,media_type:'movie'}).then(i=>{ex.runtime=i.runtime;if($('#fm_i'))info()}).catch(()=>{});
   if(S.tmdb){
     let achados=[];
     const buscar=async()=>{const q=$('#fm_t').value.trim(),r=$('#fm_r');if(!q)return;r.textContent='Buscando…';
@@ -613,7 +650,7 @@ function filmeForm(id){
     const t=$('#fm_t').value.trim(),y=parseInt($('#fm_y').value,10),txt=i=>$(i).value.trim()||null,d=$('#fm_d').value||null;
     if(!t){$('#fm_e').textContent='Escreva o nome.';return}
     const osc=$('#fm_o').checked,notes=osc?(doOscar(v)?v.notes:[v.notes,'Oscar 2027'].filter(Boolean).join('\n')):(v.notes||'').replace(/^.*oscar.*$/gim,'').trim()||null;
-    try{await marcarSessao(d,id);await zsave('movies',id,{title:t,kind:$('#fm_k').value,year:y||null,genre:txt('#fm_g'),streaming:txt('#fm_s'),session_date:d,suggested_by:txt('#fm_q'),status:$('#fm_st').value,rating:+$('#fm_n').value||null,notes,...ex})}catch(e){$('#fm_e').textContent=e.message}
+    try{await marcarSessao(d,id);await zsave('movies',id,{title:t,kind:$('#fm_k').value,year:y||null,genre:txt('#fm_g'),streaming:txt('#fm_s'),session_date:d,suggested_by:txt('#fm_q'),status:d&&$('#fm_st').value==='catalogo'?'fila':$('#fm_st').value,rating:+$('#fm_n').value||null,notes,...ex})}catch(e){$('#fm_e').textContent=e.message}
   };
   if(m)$('#fm_x').onclick=()=>zdelete('movies',id,'Apagar "'+m.title+'"?');
 }
@@ -655,6 +692,9 @@ function filmeForm(id){
 .fx-md.ok{border-color:#cfae7888}.fx-md.ok i{filter:none;opacity:1}
 .fx-tb{display:flex;justify-content:center;gap:34px;border-top:1px solid var(--line);margin-bottom:10px}.fx-tb button{padding:10px 2px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--tx3);border-top:2px solid transparent;margin-top:-1px}.fx-tb button.on{color:var(--tx);border-top-color:var(--ember)}.fx-tb span{opacity:.6}.fx-tb .fx-bm{color:#cfae78}.fx-tb .fx-bm.ab{color:var(--tx)}
 .fx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
+.fx-cat{display:grid;gap:10px}.fx-cat-t{display:flex;gap:8px}.fx-cat-t input{flex:1;min-width:0}.fx-cat-t select{width:auto}
+.fx-chips{display:flex;flex-wrap:wrap;gap:6px}.fx-chips button{padding:5px 12px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;color:var(--tx3)}.fx-chips.s button{font-weight:600;padding:7px 16px}.fx-chips button.on{background:#d98e55;border-color:#d98e55;color:#17130f}
+.fx-cat-n{margin:4px 0 8px;font-size:12px;color:var(--tx3)}.fx-cat-m{display:block;margin:14px auto 0}
 .fx-p{position:relative;aspect-ratio:2/3;overflow:hidden;color:#e8eaed;display:flex;align-items:flex-end;text-align:left}
 .fx-p>span{width:100%;padding:28px 10px 10px;background:linear-gradient(#0000,#0d0e10f2 55%);opacity:0;transition:opacity .15s}.fx-p:hover>span,.fx-p:focus-visible>span,.fx-p.nc>span{opacity:1}
 .fx-p b{display:block;font-size:14px;line-height:1.2}.fx-p small{font-size:11.5px;opacity:.75}
