@@ -522,10 +522,13 @@ function fxMedalhas(L){
 /* ---------- Aba Filmes: minha fila, assistidos e catálogo dos streamings (status 'catalogo', carregado por página). Mesmos filtros nos três ---------- */
 const CAT_S=[['','Todos'],['HBO Max','HBO Max'],['Prime','Prime'],['Disney+','Disney+']];
 const CAT_G=['Ação','Animação','Aventura','Comédia','Crime','Documentário','Drama','Família','Fantasia','Faroeste','Ficção científica','Guerra','História','Mistério','Música','Romance','Terror','Thriller'];
-const catF={v:'fila',s:'',g:'',q:'',o:'pad'};let catVez=0;
+const catF={v:'todos',s:'',g:'',q:'',o:'pad'};let catVez=0;
 const catAchar=id=>(S.movies||[]).find(x=>x.id===id)||(S.cat||[]).find(x=>x.id===id);
+/* em "Todos" com a ordem padrão, a sua lista vem primeiro (já está na memória) e o catálogo segue; em A–Z e ano vai tudo misturado */
+const comMinha=()=>catF.v==='todos'&&catF.o==='pad';
+const catStatus=()=>catF.v==='todos'&&!comMinha()?'':'&status=eq.catalogo';
 async function catContar(){
-  const r=await fetch(SB+'/rest/v1/movies?select=id&status=eq.catalogo'+catFiltro(),{method:'HEAD',headers:{apikey:KEY,Authorization:'Bearer '+S.tok,Prefer:'count=exact'}});
+  const r=await fetch(SB+'/rest/v1/movies?select=id'+catStatus()+catFiltro(),{method:'HEAD',headers:{apikey:KEY,Authorization:'Bearer '+S.tok,Prefer:'count=exact'}});
   return +((r.headers.get('content-range')||'').split('/')[1]||0);
 }
 function catFiltro(){
@@ -533,30 +536,35 @@ function catFiltro(){
   return (catF.s?'&streaming=ilike.'+e('*'+catF.s+'*'):'')+(catF.g?'&genre=ilike.'+e('*'+catF.g+'*'):'')+(q?'&title=ilike.'+e('*'+q+'*'):'');
 }
 async function catBuscar(mais){
-  if(catF.v!=='catalogo'){++catVez;const g=document.getElementById('fxcat-g');if(g)g.innerHTML=minhaGrade();return}
+  if(catF.v==='fila'||catF.v==='visto'){++catVez;const g=document.getElementById('fxcat-g');if(g)g.innerHTML=minhaGrade();return}
   const vez=++catVez,ord={pad:'popularity.desc.nullslast,title',az:'title',ano:'year.desc.nullslast,title'}[catF.o];
   const de=mais?(S.cat||[]).length:0;
-  const[L,n]=await Promise.all([api('/rest/v1/movies?select=*&status=eq.catalogo'+catFiltro()+'&order='+ord+',id&limit=60&offset='+de),mais?S.catN:catContar()]);
+  const[L,n]=await Promise.all([api('/rest/v1/movies?select=*'+catStatus()+catFiltro()+'&order='+ord+',id&limit=60&offset='+de),mais?S.catN:catContar()]);
   if(vez!==catVez)return;
   S.cat=mais?S.cat.concat(L):L;S.catN=n;
   const g=document.getElementById('fxcat-g');if(!g)return;
-  g.innerHTML=S.cat.length?`<p class="fx-cat-n">${n.toLocaleString('pt-BR')} filmes</p><div class="fx-g">${S.cat.map(filmeCard).join('')}</div>${S.cat.length<n?'<button class="btn ghost fx-cat-m" data-catm="1">Mostrar mais</button>':''}`:'<div class="emp">Nenhum filme com esse filtro.</div>';
+  const meus=comMinha()?minhaLista(m=>m.status!=='catalogo'):[],T=meus.concat(S.cat);
+  g.innerHTML=T.length?`<p class="fx-cat-n">${(n+meus.length).toLocaleString('pt-BR')} filmes</p><div class="fx-g">${T.map(filmeCard).join('')}</div>${S.cat.length<n?'<button class="btn ghost fx-cat-m" data-catm="1">Mostrar mais</button>':''}`:'<div class="emp">Nenhum filme com esse filtro.</div>';
 }
 /* minha fila e assistidos já estão na memória: filtra aqui mesmo */
 const semAcento=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function minhaGrade(){
+function minhaLista(quais){
   const q=semAcento(catF.q).trim(),tem=(campo,v)=>!v||semAcento(campo).includes(semAcento(v));
-  const L=(S.movies||[]).filter(m=>m.status===catF.v&&tem(m.streaming,catF.s)&&tem(m.genre,catF.g)&&tem(m.title,q));
+  const L=(S.movies||[]).filter(m=>quais(m)&&tem(m.streaming,catF.s)&&tem(m.genre,catF.g)&&tem(m.title,q));
   const az=(a,b)=>a.title.localeCompare(b.title,'pt-BR');
-  L.sort(catF.o==='az'?az:catF.o==='ano'?(a,b)=>(b.year||0)-(a.year||0)||az(a,b):catF.v==='fila'?ordemSaida:()=>0);
+  L.sort(catF.o==='az'?az:catF.o==='ano'?(a,b)=>(b.year||0)-(a.year||0)||az(a,b):catF.v==='visto'?()=>0:ordemSaida);
+  return L;
+}
+function minhaGrade(){
+  const L=minhaLista(m=>m.status===catF.v),q=catF.q.trim();
   if(L.length)return `<p class="fx-cat-n">${L.length} ${L.length===1?'filme':'filmes'}</p><div class="fx-g">${L.map(filmeCard).join('')}</div>`;
   return `<div class="emp">${q||catF.s||catF.g?'Nenhum filme com esse filtro.':'Nada aqui ainda.'}</div>`;
 }
 function catBody(){
   const chip=(k,v,n)=>`<button type="button" class="${catF[k]===v?'on':''}" data-catk="${k}" data-catv="${esc(v)}">${esc(n)}</button>`;
-  const nuvem=catF.v==='catalogo',n=v=>(S.movies||[]).filter(m=>m.status===v).length;
+  const nuvem=catF.v==='todos'||catF.v==='catalogo',n=v=>(S.movies||[]).filter(m=>m.status===v).length;
   if(nuvem)setTimeout(()=>catBuscar().catch(e=>{const g=document.getElementById('fxcat-g');if(g)g.textContent=e.message}));
-  return `<div class="fx-cat"><div class="fx-chips s fx-src">${chip('v','fila','Minha fila · '+n('fila'))+chip('v','visto','Assistidos · '+n('visto'))+chip('v','catalogo','🎞️ Catálogo')}</div><div class="fx-cat-t"><input id="fxcat-q" type="search" placeholder="Buscar filme pelo nome" aria-label="Buscar filme" value="${esc(catF.q)}"><select data-cato aria-label="Ordem">${[['pad','Ordem padrão'],['ano','Mais novos'],['az','A–Z']].map(([k,n])=>`<option value="${k}" ${catF.o===k?'selected':''}>${n}</option>`).join('')}</select></div>
+  return `<div class="fx-cat"><div class="fx-chips s fx-src">${chip('v','todos','Todos')+chip('v','fila','Minha fila · '+n('fila'))+chip('v','visto','Assistidos · '+n('visto'))+chip('v','catalogo','🎞️ Catálogo')}</div><div class="fx-cat-t"><input id="fxcat-q" type="search" placeholder="Buscar filme pelo nome" aria-label="Buscar filme" value="${esc(catF.q)}"><select data-cato aria-label="Ordem">${[['pad','Ordem padrão'],['ano','Mais novos'],['az','A–Z']].map(([k,n])=>`<option value="${k}" ${catF.o===k?'selected':''}>${n}</option>`).join('')}</select></div>
   <div class="fx-chips s">${CAT_S.map(([v,n])=>chip('s',v,n)).join('')}</div><div class="fx-chips">${chip('g','','Todos os gêneros')+CAT_G.map(g=>chip('g',g,g)).join('')}</div><div id="fxcat-g">${nuvem?'<div class="emp">Carregando…</div>':minhaGrade()}</div></div>`;
 }
 let catT;
