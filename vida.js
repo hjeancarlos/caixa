@@ -506,9 +506,13 @@ function oscarCaixa(L){
   return `<article class="fx-osc"><h4>Noite do Oscar</h4><div class="fx-cd" role="timer">${oscarTempo()}</div><p>Domingo, 14/03 · 20h de Brasília</p><button type="button" data-zfxf="oscar">Ver os filmes do Oscar (${q})</button></article>`;
 }
 setInterval(()=>{const c=document.querySelector('.fx-cd');if(c)c.innerHTML=oscarTempo()},1000);
+/* Saindo da HBO: a data vem da anotação "Últimos dias na HBO: até dd/mm"; some sozinho depois que vence */
+const saiEm=m=>{const x=/Últimos dias na HBO: até (\d\d)\/(\d\d)/.exec(m.notes||''),d=x&&'2027-'+x[2]+'-'+x[1];return d&&d>=today()&&m.status!=='visto'?d:null};
+const ordemSaida=(a,b)=>{const x=saiEm(a),y=saiEm(b);if(!x||!y)return (x?0:1)-(y?0:1);const t=m=>/terror/i.test(m.genre||'')?0:1;return t(a)-t(b)||x.localeCompare(y)||a.title.localeCompare(b.title,'pt-BR')};
 function filmeCard(m){
+  const sai=saiEm(m);
   const sel=m.session_date&&m.session_date>=today()?`<em class="s">${fdm(m.session_date)}</em>`:m.status==='visto'?`<em>${m.rating?'★ '+m.rating:'✓ visto'}</em>`:'';
-  return `<button class="fx-p ${m.poster?'':'nc'}" data-zed="filme:${m.id}" title="${esc(m.title+(m.year?' ('+m.year+')':''))}" style="background:${m.poster?`url('${TIMG}w342${esc(m.poster)}') center/cover`:`linear-gradient(160deg,${fcor(m.genre)},#15171a 85%)`}">${sel}<span><b>${esc(m.title)}</b><small>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</small></span></button>`;
+  return `<button class="fx-p ${m.poster?'':'nc'}" data-zed="filme:${m.id}" title="${esc(m.title+(m.year?' ('+m.year+')':''))}" style="background:${m.poster?`url('${TIMG}w342${esc(m.poster)}') center/cover`:`linear-gradient(160deg,${fcor(m.genre)},#15171a 85%)`}">${sel}${sai?`<em class="sai">⏳ Sai ${fdm(sai)}</em>`:''}<span><b>${esc(m.title)}</b><small>${[m.year,m.streaming].filter(Boolean).map(esc).join(' · ')}</small></span></button>`;
 }
 function fxMedalhas(L){
   const V=L.filter(m=>m.status==='visto'),g=new Set(V.map(m=>(m.genre||'').split(/[,/]/)[0].trim()).filter(Boolean)).size;
@@ -521,6 +525,7 @@ function filmesBody(){
   const ses=datas.map((d,i)=>{const m=filmeDe(d),dia=WDL[zdate(d).getDay()].slice(0,3)+' · '+fdm(d);return `<div class="fx-o ${i?'':'px'}"><button class="fx-ob" ${m?`data-zed="filme:${m.id}"`:`data-zsort="${d}"`}><i style="${m&&m.poster?`background-image:url('${TIMG}w185${esc(m.poster)}')`:''}">${m&&m.poster?'':m?'🎬':'🎲'}</i><b>${m?esc(m.title):'Sortear'}</b></button><label class="fx-dt" title="Mudar o dia"><span>${dia} ✎</span><input type="date" data-flixd="${d}" value="${d}" min="${today()}" aria-label="Mudar o dia da sessão"></label><button class="fx-rm" data-flixx="${d}" title="Tirar esta sessão" aria-label="Tirar a sessão de ${fdm(d)}">×</button></div>`}).join('')
     +`<div class="fx-o fx-nova"><label class="fx-dt" title="Marcar sessão em um dia"><i>+</i><b>Nova sessão</b><small>escolha o dia</small><input type="date" data-flixd="" min="${today()}" aria-label="Dia da nova sessão"></label></div>`;
   const lista=f==='fila'?fila:f==='visto'?vistos:f==='oscar'?L.filter(doOscar).sort((a,b)=>(a.session_date||'9')<(b.session_date||'9')?-1:1):L.slice().sort((a,b)=>(a.status==='visto')-(b.status==='visto'));
+  if(f==='todos'||f==='fila')lista.sort(ordemSaida);
   return `<div class="fx">
   <header class="fx-bn"><img class="fx-lg" src="bigoflix.webp" alt="BigoFlix" width="489" height="420"><div class="fx-in"><span>Próximas sessões, fila e o que já foi assistido</span><div class="fx-st"><div><b>${L.length}</b><small>títulos</small></div><div><b>${fila.length}</b><small>na fila</small></div><div><b>${vistos.length}</b><small>assistidos</small></div><div><b>${media}</b><small>nota média</small></div></div><div class="zbar">${S.tmdb&&L.some(m=>!m.poster)?'<button class="btn sm ghost" data-ztmdb="completar">🖼️ Buscar capas que faltam</button>':''}<button class="btn sm" data-zadd="filme">+ Filme / série / anime</button></div></div></header>
   ${S.tmdb?'':`<div class="fx-k"><b>Ligar a busca automática de capas</b><span>Crie uma chave gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> (uso “Developer”) e cole aqui. Só precisa fazer isso uma vez.</span><input id="tk_in" type="password" autocomplete="off" placeholder="Chave da API"><button class="btn sm" data-ztmdb="chave">Salvar chave</button><div class="err" id="tk_e"></div></div>`}
@@ -654,6 +659,8 @@ function filmeForm(id){
 .fx-p>span{width:100%;padding:28px 10px 10px;background:linear-gradient(#0000,#0d0e10f2 55%);opacity:0;transition:opacity .15s}.fx-p:hover>span,.fx-p:focus-visible>span,.fx-p.nc>span{opacity:1}
 .fx-p b{display:block;font-size:14px;line-height:1.2}.fx-p small{font-size:11.5px;opacity:.75}
 .fx-p em{position:absolute;top:8px;right:8px;font-style:normal;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:#101215dd;color:#cfae78}.fx-p em.s{background:#d98e55;color:#17130f}
+.fx-p em.sai{top:auto;right:auto;left:8px;bottom:8px;z-index:1;background:#b3392f;color:#fff}
+.fx-p:hover em.sai,.fx-p:focus-visible em.sai{opacity:0}
 `;document.head.appendChild(s)})();
 
 /* ---------- Home "Meu dia" ---------- */
