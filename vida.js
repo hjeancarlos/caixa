@@ -508,7 +508,7 @@ function oscarCaixa(L){
 setInterval(()=>{const c=document.querySelector('.fx-cd');if(c)c.innerHTML=oscarTempo()},1000);
 /* Saindo da HBO: a data vem da anotação "Últimos dias na HBO: até dd/mm"; some sozinho depois que vence */
 const saiEm=m=>{const x=/Últimos dias na HBO: até (\d\d)\/(\d\d)/.exec(m.notes||''),d=x&&'2027-'+x[2]+'-'+x[1];return d&&d>=today()&&m.status!=='visto'?d:null};
-const ordemSaida=(a,b)=>{const x=saiEm(a),y=saiEm(b);if(!x||!y)return (x?0:1)-(y?0:1);const t=m=>/terror/i.test(m.genre||'')?0:1;return t(a)-t(b)||x.localeCompare(y)||a.title.localeCompare(b.title,'pt-BR')};
+const ordemSaida=(a,b)=>{const x=saiEm(a),y=saiEm(b);if(!x||!y)return (x?0:1)-(y?0:1);const s=m=>m.session_date>=today()?m.session_date:'9999',n=s(a).localeCompare(s(b));if(n)return n;const t=m=>/terror/i.test(m.genre||'')?0:1;return t(a)-t(b)||x.localeCompare(y)||a.title.localeCompare(b.title,'pt-BR')};
 function filmeCard(m){
   const sai=saiEm(m);
   const sel=m.session_date&&m.session_date>=today()?`<em class="s">${fdm(m.session_date)}</em>`:m.status==='visto'?`<em>${m.rating?'★ '+m.rating:'✓ visto'}</em>`:'';
